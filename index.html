@@ -1,0 +1,998 @@
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.2</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
+main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
+button,b{background:#fffbef;border:none;border-radius:32px;padding:12px 20px;font:inherit;color:inherit;box-shadow:0 4px #45205a44}button{cursor:pointer}button:active{transform:translateY(3px)}#go{background:#245943;color:white;font-size:22px;padding:16px 38px;box-shadow:0 6px #123d30;margin:1vh 0 3vh}#go:hover{background:#367451}footer{font-size:14px;line-height:2}header,nav{position:absolute;left:3%;right:3%;display:flex;gap:10px;top:4%}#view{margin-left:auto}@media(max-width:500px){header{font-size:14px;gap:4px}}nav{top:auto;bottom:5%}nav button:last-child{margin-left:auto}[hidden]{display:none!important}
+@media(max-aspect-ratio:1/1){main{top:6%;transform:none;width:90%;text-align:center;left:5%}h1{font-size:12vw}p{margin:10px auto}#veil{background:linear-gradient(#fff7dde0,#faf4d9ba 32%,transparent 58%)}footer{display:none}b,button{padding:10px 14px}}
+@media(pointer:fine) and (min-width:800px){nav{display:none}}header b,header button{background:#102f28d9;color:#fff9de;font-size:16px;box-shadow:none}#best{font-size:16px}dialog{width:min(94vw,480px);max-height:88dvh;overflow:auto;touch-action:pan-y;border:1px solid #fff9;border-radius:26px;padding:28px;background:#fff9eb;color:#173c31;box-shadow:0 22px 100px #081e2488;font-size:16px}dialog *{touch-action:pan-y}dialog::backdrop{background:#102b27a8;backdrop-filter:blur(5px)}dialog h2{font:italic bold 34px Georgia;margin:12px 0}dialog p{font-size:15px;line-height:1.55}dialog label{display:flex;align-items:center;justify-content:space-between;margin:16px 0;gap:8px}dialog button,#links button{font-size:15px;padding:10px 14px;box-shadow:0 2px #17372b33;background:#fffdf5}dialog button{background:#23553e;color:white;margin:4px}dialog select,dialog input{border:1px solid #8eaa99;border-radius:10px;padding:9px;font:inherit;max-width:60%;accent-color:#286949;touch-action:auto}dialog input[type=text]{user-select:text}#close{float:right;padding:4px 12px;font-size:22px}#links{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#best{margin:10px 0}main{max-height:96dvh;overflow:auto;touch-action:pan-y}main *{touch-action:pan-y}dialog button:disabled{opacity:.5}#stableArt{width:100%;height:160px;background:linear-gradient(#ceded0,#f6dfb4);border-radius:16px;position:static;display:block}#toast{position:absolute;top:17%;width:100%;text-align:center;pointer-events:none;color:white;text-shadow:0 2px 6px black} @media(max-aspect-ratio:1/1){#links{justify-content:center}main{top:3%}#links button{padding:9px}}
+#region{position:absolute;left:3%;top:calc(4% + 50px);padding:7px 13px;border-radius:14px;background:#102f28dc;color:#fff4cf;font-size:14px;opacity:0;pointer-events:none;transition:opacity .32s}
+</style>
+<body><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
+<header hidden><b id=meters></b><b id=count></b><button id=view>Ljud på</button><button id=pause>Ⅱ</button></header><nav hidden><button id=left>◀</button><button id=right>▶</button><button id=jump>↑ Hoppa</button></nav>
+<script src="three.min.js"></script><script>
+const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.05,240),R=new T.WebGLRenderer({antialias:true}),$=id=>document.getElementById(id)
+document.body.prepend(R.domElement)
+function resize(){C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(devicePixelRatio,1.35,1750/innerWidth));R.setSize(innerWidth,innerHeight)}
+onresize=()=>{resize();applySettings()};resize()
+S.background=new T.Color(0x427eb4);S.fog=new T.Fog(0xe0e5d7,14,109)
+S.add(new T.HemisphereLight(0xe6f4ff,0xd7bd96,1.66))
+let sun=new T.DirectionalLight(0xffedc4,2.38);sun.position.set(6,10,-4);S.add(sun)
+let ball=new T.SphereGeometry(1,16,12),box=new T.BoxGeometry(),cone=new T.ConeGeometry(1,1,8),gem=new T.OctahedronGeometry(),mats={}
+function add(p,o,x,y,z){p.add(o);o.position.set(x,y,z);return o}
+function group(p,x=0,y=0,z=0){return add(p,new T.Group,x,y,z)}
+function shape(p,c,x,y,z,a,b,d,g=ball){let o=add(p,new T.Mesh(g,mats[c]??=new T.MeshStandardMaterial({color:c,roughness:.8})),x,y,z);o.scale.set(a,b,d);o.castShadow=p!==S&&p.parent===S;o.receiveShadow=true;return o}
+let white=0xfff3e7,pink=0xff7ea8,purple=0x8647b5,dark=0x361b52,gold=0xc79a54,blue=0x50e7ee
+const pony=group(S),body=group(pony)
+S.add(C)
+const mount=group(C,0,-1.21,-1.22),ears=[],locks=[],reins=[]
+function texture(n,draw){
+let c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n)
+let m=new T.CanvasTexture(c);m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=4;return m
+}
+const fur=texture(512,(g,n)=>{
+g.fillStyle='#854423';g.fillRect(0,0,n,n)
+for(let i=0;i<56000;i++){
+let x=Math.random()*n,y=Math.random()*n
+g.strokeStyle=Math.random()<.54?'#361e1855':'#e69b5555'
+g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*3,y+Math.random()*12);g.stroke()
+}})
+let coat=new T.MeshStandardMaterial({map:fur,roughness:.83}),leather=0x42241b,brass=0xc3934f
+function bay(p,x,y,z,w,b,d){let o=shape(p,leather,x,y,z,w,b,d);o.material=coat;return o}
+function line3(p,c,r,pts){
+let path=new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q)))
+return add(p,new T.Mesh(new T.TubeGeometry(path,16,r,6,false),mats[c]??=new T.MeshStandardMaterial({color:c})),0,0,0)
+}
+function grid(parent,n,m,material,fn){
+let vertices=[],uv=[],rgb=[],idx=[]
+for(let j=0;j<=m;j++)for(let k=0;k<=n;k++){
+let u=k/n,v=j/m,[x,y,z,c]=fn(u,v)
+vertices.push(x,y,z);uv.push(u,v);rgb.push(...c.toArray())
+let a=j*(n+1)+k
+if(j<m&&k<n)idx.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1)
+}
+let g=new T.BufferGeometry()
+for(let [name,array,size] of [['position',vertices,3],['uv',uv,2],['color',rgb,3]])g.setAttribute(name,new T.Float32BufferAttribute(array,size))
+g.setIndex(idx);g.computeVertexNormals();material.vertexColors=true;material.side=T.DoubleSide
+return add(parent,new T.Mesh(g,material),0,0,0)
+}
+const rgb=(r,g,b)=>new T.Color().setRGB(r,g,b)
+const sin=Math.sin,cos=Math.cos,pi=Math.PI
+grid(mount,56,48,coat,(u,v)=>{
+let a=(u-.5)*2*pi,z=-.56+1.53*v,skull=Math.exp(-((z+.14)**2)/.085)
+let w=.33+.151*skull+.205*v*v,crest=.395+.058*skull+.106*v-.34*Math.exp(-((z+.59)**2)/.019)
+let lum=.72+.48*cos(a)+.44*sin(a)+.57*Math.abs(sin(a))**4
+return [w*sin(a),crest-.59*(1-cos(a)),z,rgb(lum*1.26,lum,lum*.92)]
+})
+function filaments(parent,points,colors){
+let g=new T.BufferGeometry()
+g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+parent.add(new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.48})))
+}
+for(let i of [-1,1]){
+let e=group(mount,i*.237,.311,-.093);ears.push(e)
+function shell(u,v){
+let a=(u-.5)*2*pi,r=(.081+.056*sin(pi*v**.78))*(1-v**2.25)**.49
+let x=sin(a)*r+i*(.035*sin(v*pi*.83)+.042*v*v)
+let z=r*(.58*cos(a)+.43*sin(a)**2)+.052*sin(v*pi)-.025*v*v
+let edge=Math.abs(sin(a))**8
+let f=(.69+.55*sin(a)+edge*1.4+.75*(1-v))*(1-.83*v**3)
+return [x,v*.48,z,rgb(1.28*f,f*.98,f)]
+}
+grid(e,40,28,new T.MeshStandardMaterial({roughness:.82}),shell)
+let pts=[],col=[]
+for(let k=0;k<1300;k++){
+let u=.22+.56*Math.random(),v=Math.random()*.99,[x,y,z]=shell(u,v)
+let side=u>.5?1:-1,light=Math.abs(u-.5)>.192&&Math.random()<.23
+let c=new T.Color(light?0xcd7c3e:Math.random()<.45?0x4c2110:0x804224).multiplyScalar(.35+Math.random()*.85)
+pts.push(x,y,z,x+side*Math.random()*.008,y+.004+Math.random()*.019,z+.002)
+col.push(...c.toArray(),...c.toArray())
+}
+filaments(e,pts,col)
+let strap=[[0,.497,.06],[i*.212,.448,.075],[i*.344,.347,.082],[i*.432,.185,.04],[i*.472,.028,-.08]]
+line3(mount,leather,.032,strap)
+for(let d of [-1,1])line3(mount,0xac7845,.003,strap.map(([x,y,z])=>[x,y+d*.021,z+.024]))
+let ring=add(mount,new T.Mesh(new T.TorusGeometry(.051,.009,9,36),new T.MeshStandardMaterial({color:0xe6b763,metalness:.36,roughness:.27})),i*.396,.26,.109)
+ring.rotation.y=i*.55
+reins.push(line3(mount,leather,.018,[[i*.422,.26,.109],[i*.5,.135,.32],[i*.53,.112,.68],[i*.43,.272,1.02]]))
+}
+for(let n=0;n<16;n++){
+let s=n/16,lock=group(mount,-.036+.051*s,.49-.009*s,-.062+.035*n)
+locks.push(lock)
+let points=[],colors=[],faces=[],fc=[]
+for(let j=0;j<175;j++){
+let side=j%10===0?-1:1,root=(Math.random()-.5)*.125,
+l=.23+Math.random()*.38,fluff=Math.random(),f=j%19===0,offset=n*.72+root*7,
+sweep=side*(.098+.113*Math.random()+.023*sin(n)),height=.035+.052*fluff+(f?.054:0)
+let c=new T.Color([0x160f0c,0x211711,0x110e0d,0x302018,0x352115,0x1e1512,0x150f0e][j%7])
+let before,beforeC
+for(let k=0;k<=16;k++){
+let u=k/16,q=sin(u*pi*.97)
+let p=[root+sweep*(u*.79+.21*sin(u*3.1))+.016*sin(offset+6*u)*u,height*sin(u*pi*.97+.08)-.245*u*u-.025*(1-fluff),l*u+.024*sin(offset+u*5)*u]
+let shade=.55+1.32*Math.exp(-((u-.35-.09*sin(n))**2)/.017)+.22*q
+let color=c.clone().multiplyScalar(shade*(f?2.45:1))
+if(k){
+if(j%4===0){
+let w=.007*(1-u)+.0001
+for(let [p0,side0,cc] of [[before,-1,beforeC],[p,-1,color],[p,1,color],[before,-1,beforeC],[p,1,color],[before,1,beforeC]]){
+faces.push(p0[0]+side0*w,p0[1],p0[2]);fc.push(...cc.toArray())
+}
+}else{points.push(...before,...p);colors.push(...beforeC.toArray(),...color.toArray())}
+}
+before=p;beforeC=color
+}}
+filaments(lock,points,colors)
+let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(faces,3));g.setAttribute('color',new T.Float32BufferAttribute(fc,3))
+lock.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})))
+}
+function animateMount(dip){
+let gait=runGait(),stride=sin(gait),power=mode==='run'?1:.27
+mount.position.set(.013*sin(gait*.5)*power+vx*.002,-1.182+.03*stride*power-.052*h-dip*.67,-1.28+.021*cos(gait)*power-h*.079)
+mount.rotation.set(.022*cos(gait)*power-.043*h+dip,-vx*.006,-vx*.003+.012*sin(gait*.5))
+ears.forEach((e,j)=>{
+let i=j?1:-1,flick=Math.pow(.5+.5*sin(t*(j?2.17:1.62)+j*3.7),15)
+e.rotation.set(-.05+.04*stride+.21*flick,i*(.28+.6*flick),-i*(.34+.07*flick+.036*cos(gait*.5+j)))})
+locks.forEach((l,j)=>{l.rotation.y=.076*sin(gait+j*.44)+vx*.018;l.rotation.x=.066*sin(gait*1.2+j*.25)*power+.032*h;l.rotation.z=.049*cos(gait+j*.26)})
+reins.forEach((r,j)=>r.rotation.x=.058*sin(gait+j*.55))
+}
+
+
+function runGait(){return mode==='run'?phase*.87:t*1.8}
+
+
+const held=new Map(),rand=Math.random,forest=[]
+
+const bend=d=>7*Math.sin(d/23)+3*Math.sin(d/13+1)
+const hill=d=>2.45*Math.sin(d/17-.9)+.85*Math.sin(d/9)
+let grade=0,baseX=0,baseY=0
+function curve(z){return bend(dist-z)-baseX}
+function rise(z){return hill(dist-z)-baseY}
+function surface(kind){
+let tx=texture(512,(g,n)=>{
+g.fillStyle=['#8a963f','#775035','#797974'][kind];g.fillRect(0,0,n,n)
+for(let i=0;i<34500;i++){
+let x=rand()*n,y=rand()*n,k=i<1500?rand()*24:rand()*2.2
+g.fillStyle=rand()<.49?['#39481a38','#26120661','#26213852'][kind]:['#e1c66b32','#df9e5366','#efe1be55'][kind]
+g.beginPath();g.ellipse(x,y,k,kind===1?k*6:k*.46,kind===1?0:rand()*6.2,0,7);g.fill()
+}})
+return new T.MeshStandardMaterial({map:tx,bumpMap:tx,bumpScale:.09,roughness:.93})
+}
+let grass=surface(0),bark=surface(1),granite=surface(2)
+for(let c of [0x874329,0xac6036,0xc36a43,0x955142])mats[c]=bark
+for(let c of [0x686780,0x88737a,0xa9a4b9])mats[c]=granite
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:.5,far:100})
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.044;sun.shadow.bias=-.0002
+sun.position.set(33,26,-32);sun.target.position.set(0,0,-13);S.add(sun.target)
+
+const strips=[]
+for(let [x,w,c] of [[0,25,0x94db80],[-87.5,150,0x68ba73],[87.5,150,0x68ba73]]){
+let g=new T.PlaneGeometry(w,175,1,280)
+g.rotateX(-Math.PI/2)
+let m=add(S,new T.Mesh(g,new T.MeshStandardMaterial({color:c})),x,-.018,-62.5)
+m.material=grass;m.receiveShadow=true;m.frustumCulled=false;strips.push({g,w})
+}
+function terrain(){
+baseX=bend(dist);baseY=hill(dist)
+
+grade=Math.atan((hill(dist+4)-hill(dist-4))/8)
+for(let {g,w} of strips){
+let p=g.attributes.position
+for(let j=0;j<p.count;j+=2){
+let z=p.getZ(j)-62.5,x=curve(z),y=rise(z)
+p.setXY(j,x-w/2,y+(w>25&&g===strips[1].g?32:0));p.setXY(j+1,x+w/2,y+(w>25&&g===strips[2].g?32:0))
+}
+p.needsUpdate=true;g.computeVertexNormals()
+}
+for(let a of forest){
+let z=a.position.z
+a.position.x=a.userData.side+curve(z);a.position.y=rise(z)
+}
+for(let m of meadow.children){
+let b=m.instanceMatrix
+for(let j=0;j<b.count;j++){
+let i=16*j+12,z=m.position.z+meadow.position.z+b.array[i+2]
+b.array[i]=m.userData.side[j]+curve(z);b.array[i+1]=rise(z)+.03
+}
+b.needsUpdate=true
+}
+}
+function contact(z,step,depth,dx0,dx1,h0,h1,width,jumpable){
+let before=z-step
+if(before>=0||z < -depth||step<=0)return false
+let lo=Math.max(0,(-depth-before)/step),hi=Math.min(1,-before/step)
+let dx=dx1-dx0
+if(dx===0){if(Math.abs(dx0)>=width)return false}
+else{
+let a=(-width-dx0)/dx,b=(width-dx0)/dx
+lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b))
+}
+if(lo>hi||lo>=-before/step)return false
+return !jumpable||h0+(h1-h0)*(h1<h0?hi:lo)<1.04
+}
+
+const skies=texture(1024,(g,n)=>{
+let grad=g.createLinearGradient(0,0,0,n*.68);grad.addColorStop(0,'#427eb4');grad.addColorStop(.64,'#94c9e6');grad.addColorStop(1,'#ffefcc');g.fillStyle=grad;g.fillRect(0,0,n,n)
+for(let i=0;i<36;i++){
+let x=rand()*n,y=rand()*540
+for(let j=0;j<90;j++){g.fillStyle='#fffbec0b';g.beginPath();g.ellipse(x+rand()*120,y+rand()*26,rand()*52,rand()*18,0,0,7);g.fill()}
+}
+let glow=g.createRadialGradient(702,442,6,702,442,155);glow.addColorStop(0,'#ffffe9');glow.addColorStop(.17,'#fff5c3aa');glow.addColorStop(1,'#ffefb200');g.fillStyle=glow;g.fillRect(0,0,n,n)
+for(let j=0;j<4;j++){
+g.fillStyle=['#a4b9c9','#839eae','#688c94','#4c7572'][j]
+for(let x=0;x<n;x++){
+let y=530+j*31+26*Math.sin(x*.021+j)+10*Math.sin(x*.063)+6*Math.sin(x*.131+j)+35*Math.cos(x*.012+j*.7)
+g.fillRect(x,y-rand()*(j*5+3),1,800)
+}}
+})
+skies.wrapS=T.MirroredRepeatWrapping;skies.wrapT=T.ClampToEdgeWrapping;skies.repeat.set(3,1.65);skies.offset.x=1;let skyPanel=add(S,new T.Mesh(new T.PlaneGeometry(600,198),new T.MeshBasicMaterial({map:skies,fog:false,depthWrite:false})),0,60,-84);skyPanel.renderOrder=-10;skyPanel.frustumCulled=false
+let timeWind={value:0}
+const loader=new T.TextureLoader()
+function photo(key){
+let tx=loader.load(key);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;return tx
+}
+let meadowMap=photo('meadow.png'),hairMap=photo('coat.png'),atlas=photo('trees.png')
+grass.map=grass.bumpMap=meadowMap;grass.bumpScale=.035;meadowMap.repeat.set(2.4,2.4)
+coat.map=coat.bumpMap=hairMap;coat.bumpScale=.008;coat.roughness=.74
+for(let ear of ears){
+let mat=ear.children[0].material;mat.emissive.setHex(0x1e0e06);mat.map=hairMap;mat.bumpMap=hairMap;mat.bumpScale=.005
+}
+let straw=texture(512,(g,n)=>{
+g.fillStyle='#bd8534';g.fillRect(0,0,n,n)
+for(let i=0;i<24000;i++){let x=rand()*n,y=rand()*n;g.strokeStyle=['#ffe28999','#63360970','#efad4999'][i%3];g.beginPath();g.moveTo(x,y);g.lineTo(x+rand()*12-6,y+rand()*20);g.stroke()}
+})
+let hayMat=new T.MeshStandardMaterial({map:straw,bumpMap:straw,bumpScale:.043})
+let endMap=texture(512,(g,n)=>{
+g.drawImage(straw.image,0,0)
+for(let j=0;j<12000;j++){let r=rand()*255,u=rand()*6.28;g.beginPath();g.arc(256,256,r,u,u+.3);g.strokeStyle= Math.sin(r*.35)>.34?'#7b431655':'#f6ce723d';g.stroke()}
+})
+let hayEnd=new T.MeshStandardMaterial({map:endMap}),hayGeo=new T.CylinderGeometry(1,1,2.15,32),twine=new T.TorusGeometry(1.005,.014,6,36)
+function bale(a){
+let roll=add(a,new T.Mesh(hayGeo,[hayMat,hayEnd,hayEnd]),0,1,0);roll.rotation.z=Math.PI/2;roll.castShadow=roll.receiveShadow=true
+for(let x of [-.68,.68])shape(a,0x76511c,x,1,0,1,1,1,twine).rotation.y=Math.PI/2
+a.rotation.y=.27
+}
+
+let trees=[0,1,2,3].map(()=>new T.MeshBasicMaterial({map:atlas,alphaTest:.45,side:T.DoubleSide})),quads=trees.map((_,j)=>{let g=new T.PlaneGeometry(1,1),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,.008+.482*uv.getX(i)+.5*(j%2),.008+.482*uv.getY(i)+(j<2?.5:0));return g}),plane=new T.PlaneGeometry(1,1)
+function tree(a,n){
+let h=9+rand()*6,w=h*(n%3===0?.81:1)
+for(let angle of [.07,1.38]){
+let o=add(a,new T.Mesh(quads[n%4],trees[n%4]),0,h*.5-.42,0)
+o.scale.set(w,h,1);o.rotation.y=angle;o.castShadow=true}
+}
+for(let i of [-1,1])for(let n=0;n<28;n++){
+let a=group(S,i*(14+rand()*4),0,17-n*5);a.userData.side=a.position.x;forest.push(a)
+tree(a,n)
+let b=group(a,i*(5+rand()*7),-1,2);tree(b,n+1);b.scale.setScalar(1.55)
+}
+const meadow=group(S)
+const bladeGeo=new T.BufferGeometry()
+bladeGeo.setAttribute('position',new T.Float32BufferAttribute([-.52,0,0,.52,0,0,.1,1,0,0,0,-.5,0,0,.5,.18,.94,.06],3))
+let grassMat=new T.MeshBasicMaterial({side:T.DoubleSide})
+grassMat.onBeforeCompile=shader=>{
+shader.uniforms.wind=timeWind
+shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.x+=position.y*sin(wind*2.+instanceMatrix[3].x*1.4+instanceMatrix[3].z)*.34;')
+}
+for(let n=0;n<2;n++){
+let mesh=new T.InstancedMesh(bladeGeo,grassMat,12500)
+mesh.userData.side=[];mesh.frustumCulled=false;let obj=new T.Object3D()
+for(let j=0;j<12500;j++){
+let x=rand()*36-18,z=rand()*100
+mesh.userData.side.push(x);obj.position.set(x,.03,z)
+let flower=false,size=(.04+rand()*.14)*(Math.abs(x)>11?1.8:1)
+obj.scale.set(flower?.053:.035,size, .04);obj.rotation.y=rand()*3
+obj.updateMatrix();mesh.setMatrixAt(j,obj.matrix)
+mesh.setColorAt(j,new T.Color(flower?[0xfff0ac,0xe5dbfd,0x88cfff][j%3]:[0x718530,0x95a745,0x576c28,0xb7bd50][j%4]))
+}
+mesh.position.z=-100*n;meadow.add(mesh)
+}
+const motes=group(S)
+for(let j=0;j<55;j++){
+let o=shape(motes,0xffef99,(j%2?1:-1)*(8+rand()*5),rand()*3,-rand()*44,.035,.035,.035,gem)
+o.material.emissive.setHex(0xffcc66)
+}
+function world(){
+timeWind.value=t
+for(let {g,w} of strips){
+let uv=g.attributes.uv
+for(let j=0;j<uv.count;j+=2){
+let v=(dist+65-g.attributes.position.getZ(j))/11
+uv.setXY(j,0,v);uv.setXY(j+1,w/11,v)}
+uv.needsUpdate=true
+}
+motes.children.forEach((o,j)=>{o.position.z=3-((j*13.72-dist%44+44)%44);o.position.y=rise(o.position.z)+1.2+Math.sin(t*1.6+j);o.scale.setScalar(.024+.016*Math.sin(t*2+j))})
+}
+
+const undergrowth=texture(768,(g,n)=>{
+function leaf(x,y,w,h,ang,c){
+g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,ang,0,Math.PI*2);g.fill()
+}
+for(let j=0;j<800;j++){
+let x=rand()*n,y=n-rand()*230
+leaf(x,y,1+rand()*2,rand()*139,rand()*.65-.32,['#667734','#98a145','#435929','#b3ac52'][j%4])
+}
+for(let j=0;j<7;j++){
+let cx=rand()*n,kind=j%3
+for(let k=0;k<15;k++){
+let x=cx+rand()*180-90,y=175+rand()*323,dx=rand()*110-55
+g.strokeStyle='#5e7933';g.lineWidth=2;g.beginPath();g.moveTo(x+dx,n);g.quadraticCurveTo(x,y+110,x,y);g.stroke()
+for(let i of [-1,1])leaf(x+9*i,y+110+rand()*80,5,21,i*.81,'#7e993d')
+let r=5+rand()*7,c=['#fff9e8','#efbe3e','#9784dc'][kind]
+if(kind===2){for(let q=0;q<7;q++)leaf(x+sin(q*3.9)*5,y+q*7,4,7,sin(q),q%2?'#b4a1f2':c)}
+else{
+for(let i=0;i<10;i++){let a=i*.628;leaf(x+sin(a)*r*.69,y+cos(a)*r*.52,r*.23,r*.53,-a,c)}
+leaf(x,y,r*.36,r*.29,0,kind?'#ac6019':'#f1ab21')
+}
+}
+}
+})
+let thicket=new T.MeshBasicMaterial({map:undergrowth,alphaTest:.32,side:T.DoubleSide})
+for(let a of forest){
+for(let j=0;j<4;j++){
+let side=Math.sign(a.userData.side)
+let f=add(a,new T.Mesh(plane,thicket),side*(10.3+rand()*2.9-Math.abs(a.userData.side)),.47,j*1.25)
+f.scale.set(1.34+rand(),1.05+rand()*.35,1);f.rotation.y=rand()*2.7-1.35
+}}
+
+let verts=[]
+for(let j=0;j<6;j++){
+let x=rand()*3-1.5,z=rand()*3-1.5
+verts.push(x-.44,0,z,x+.44,0,z,x+rand()*1.8-1,rand()*.65+.55,z+.2)
+}
+bladeGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+
+let items=[],mode='home',dist=0,score=0,vx=0,h=0,v=0,t=0,phase=0,record=0,next=0
+try{record=+localStorage.gallopBest||0}catch{}
+const timber=new T.CylinderGeometry(1,1,1,10),stone=new T.DodecahedronGeometry(1,1)
+const variants=new Map(),rough=new T.DodecahedronGeometry(1,0)
+function obstacleVariant(l,type){
+let id=l*10+type,bag=variants.get(id)
+if(!bag||!bag.length){bag=[0,1,2];for(let j=2;j>0;j--){let i=Math.floor(rand()*(j+1));[bag[i],bag[j]]=[bag[j],bag[i]]}variants.set(id,bag)}
+return bag.pop()
+}
+function locationAt(d){return data.land===6?Math.floor(Math.max(0,d)/250)%6:data.land}
+function spawn(z,type,x){
+let a=group(S,x,0,z),l=locationAt(dist-z),k=type&&type!==3?obstacleVariant(l,type):0
+items.push({a,type,x,land:l,variant:k})
+let snow=l===2,wood=l===3?0xa06539:0x874329,trim=[0xe8c277,0xcc6634,0xacccec,0xad4f2e,0xb33823,0x8977c9][l]
+function part(c,x,y,z,w,h,d,g=ball){return shape(a,c,x,y,z,w,h,d,g)}
+function cube(c,x,y,z,w,h,d){return part(c,x,y,z,w,h,d,box)}
+function trunk(x,y,z,r,len,c){let o=part(c,x,y,z,r,len,r,timber);o.rotation.z=Math.PI/2;return o}
+if(type===0){
+part(0xff7518,0,0,0,.18,.79,.18,cone).rotation.z=3.14;part(0xfa7a1b,0,.365,0,.176,.065,.176)
+for(let i=-1;i<=1;i++)part(0x32ae44,i*.1,.46,0,.08,.23,.075).rotation.z=-i*.55
+return}
+if(type===3){tree(a,Math.floor(rand()*4));return}
+if(type===4){
+let logs=k===0?[[.43,0,.44,3.8]]:k===1?[[.24,-.24,.245,3.62],[.24,.24,.245,3.85],[.64,0,.239,3.21]]:[[.4,0,.4,3.72]]
+for(let [y,z,r,len] of logs){
+trunk(0,y,z,r,len,k===2?0xd4c4a4:wood)
+for(let i of [-1,1])trunk(i*(len/2+.006),y,z,r*.84,.023,0xe6b574)
+}
+if(k===2){
+for(let j=0;j<18;j++)part(0x493829,rand()*3.4-1.7,.32+rand()*.21,.385,.026+rand()*.084,.019,.016)
+for(let i of [-1,1])part(0xb9a587,i*.94,.72,0,.112,.52,.112,timber).rotation.z=i*.75
+}
+if(snow)part(0xeaf5ff,-.19,.8,0,1.49,.117,.31)
+return}
+if(type===5){
+let forms=[[[0,.64,1.37,1.57,1.03]], [[-.52,.67,.91,1.51,.91],[.67,.42,.8,1.09,.75]],[[.26,.94,.98,1.74,.94],[-.76,.31,.63,.77,.71],[.98,.2,.39,.61,.58]]]
+for(let [x,y,w,h,d] of forms[k]){
+let c=l===3?[0xac5939,0xc17a47,0x91482d][k]:[0x686780,0x7d7772,0x535f68][k]
+part(c,x,y,0,w,h,d,k?rough:stone).rotation.y=rand()*3
+if(snow)part(0xeaf4fc,x,y+h*.76,0,w*.71,h*.167,d*.69)
+}
+return}
+if(type===1){
+for(let i of [-1,1]){
+cube(wood,i*1.31,.56,0,.19,1.12,.2)
+cube(snow?0xedf6ff:trim,i*1.31,1.09,0,.215,.145,.215)
+}
+if(!k)for(let y of [.34,.84])cube(wood,0,y,0,2.7,.21,.17)
+if(k===1)for(let i of [-1,1])cube(i<0?trim:wood,0,.57,i*.078,2.74,.16,.13).rotation.z=i*.28
+if(k===2){
+trunk(0,.8,0,.126,2.74,trim)
+for(let j=-2;j<=2;j++)cube(wood,j*.43,.46,0,.23,.78,.1)
+}
+if(snow&&k!==1)part(0xf6fcff,0,.957,0,1.4,.085,.15)
+return}
+if(l===0){
+if(!k)bale(a)
+if(k===1){
+for(let i of [-1,1]){
+cube(0xdaaf4c,0,i*.47+.97,0,2.15,.92,1.42).material=hayMat
+for(let j of [-1,1])cube(0x725229,j*.63,i*.47+.97,0,.044,.936,1.44)
+}}
+if(k===2){
+for(let [x,y] of [[-.57,.57],[.57,.57],[0,1.53]]){
+let o=add(a,new T.Mesh(hayGeo,[hayMat,hayEnd,hayEnd]),x,y,0)
+o.rotation.x=Math.PI/2;o.scale.set(.57,.74,.57);o.castShadow=true
+}}
+}else if(l===1){
+for(let j=0;j<=k;j++){
+let r=[.99,.56,.45][k],y=1.93-j*.37,x=(j-k/2)*r*1.55
+part(wood,x,y/2,0,r,y,r,timber)
+part(0xdeae74,x,y,0,r*.87,.05,r*.87,timber)
+part(0x836036,x,y+.03,0,r*.51,.02,r*.51,timber)
+
+}
+}else if(l===2){
+for(let j=-1;j<=1;j++){
+let y=[[1.35,2.52,1.55],[2.25,1.39,1.09],[1.84,1.06,2.35]][k][j+1]
+part([0x6799b3,0x81b2cb,0x6395a8][j+1],j*.54,y*.39,0,.72,y*.75,.83,rough).rotation.z=-j*.13
+part(0xf5fbfe,j*.6,y*.93,0,.55,.18,.61,rough)
+}
+}else if(l===3){
+part(0x477749,0,1.22,0,.36,1.57+k*.18,.36)
+for(let i of [-1,1]){
+let y=.85+(i===1?k*.34:.56)
+part(0x49794b,i*.45,y,0,.58,.21,.23)
+part(0x558958,i*.84,y+.35,0,.205,.58+k*.085,.21)
+if(k===2)part(0xde5a44,i*.84,y+1.12,0,.16,.115,.16)
+}
+}else if(l===4){
+let y=1.34+k*.23
+part(0x60615b,0,.5,0,.51,1.3,.51,timber)
+cube(0x635e57,0,y-.42,0,1.55,.21,1.55)
+cube(0xffcd78,0,y,0,1.07,.72,1.07)
+for(let i of [-1,1])cube(0x833e28,i*.54,y,.54,.11,.84,.12)
+part([0x994431,0x505664,0x6d4647][k],0,y+.61,0,1.23,.57,.99,k===1?stone:cone)
+part(0x635742,0,y+.95,0,.15,.19,.15);if(k===2)for(let j of [-1,1])cube(0xb14b30,j*.93,y+.64,0,.16,.29,.12).rotation.z=-j*.54
+}else{
+let y=1.56+k*.22; if(k!==1)for(let side of (k?[1,-1]:[-1])){part(0xefcca2,side*.8,.34,.34,.21,.53,.23);part(0xb86792,side*.8,.79,.34,.47,.23,.39)}
+part(0xe4c6a9,0,.71,0,.51,y*.68,.55)
+part([0x8946b1,0x347d95,0xae4387][k],0,y,0,1.15,.52,.98)
+for(let j=0;j<8;j++)part(0xffef99,.92*sin(j*2.39),y+.24,.84*cos(j*2.39),.104,.082,.117)
+}}
+
+
+let pathX=0,pathD=0,helmets=0,magTime=0,nextGift=0,rollingAt=0,grace=0
+const rimGeo=new T.TorusGeometry(.86,.032,8,48),magGeo=new T.TorusGeometry(.388,.122,10,28,Math.PI)
+const halves=new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI*.52)
+function pickup(d,x,type){
+let a=group(S,x,0,dist-d);items.push({a,type,x})
+let rim=add(a,new T.Mesh(rimGeo,mats[type===7?0x31edd7:0xff546e]??=new T.MeshBasicMaterial({color:type===7?0x31edd7:0xff546e})),0,0,0)
+if(type===7){
+shape(a,0x182637,0,-.12,0,.53,.58,.52,halves)
+shape(a,0x121e2c,0,-.14,.36,.53,.063,.389)
+shape(a,0x42dbce,0,-.12,0,.067,.593,.526,halves)
+for(let i of [-1,1])shape(a,0x22212a,i*.27,-.32,.08,.05,.54,.055,box).rotation.z=-i*.53
+shape(a,gold,0,-.54,.08,.27,.078,.068,box)
+}else{
+shape(a,0xd02245,0,-.16,0,1,1,1,magGeo).rotation.z=Math.PI
+for(let i of [-1,1]){
+shape(a,0xea2340,i*.388,.05,0,.24,.46,.24,box)
+shape(a,0xe6faff,i*.388,.39,0,.24,.22,.24,box)
+}}
+}
+function roller(d,l){
+let a=group(S,0,0,dist-d),wheel=group(a,0,1.14,0)
+if(l===0){
+let roll=add(wheel,new T.Mesh(hayGeo,[hayMat,hayEnd,hayEnd]),0,0,0)
+roll.scale.set(1.14,.84,1.14);roll.rotation.x=Math.PI/2;roll.castShadow=true
+for(let i of [-1,1])shape(wheel,0x654427,0,0,.55*i,1.145,1.145,1.145,twine)
+for(let k=0;k<4;k++)shape(wheel,0x956525,0,.19,.916+k*.003,.025,1.78,.018,box).rotation.z=.22+k*.82
+}else{
+shape(wheel,0xe7f5ff,0,0,0,1.15,1.15,1.15)
+for(let i=0;i<16;i++){
+let u=i*2.4,v=rand()*1.7-.85,r=Math.sqrt(1-v*v)
+shape(wheel,i%3?0xd4e7f2:0xb5d2e7,r*cos(u),r*sin(u),v,.2,.24,.2,rough)
+}}
+wheel.children.forEach(o=>o.castShadow=true)
+items.push({a,type:9,wheel,x:0,dir:rand()<.5?1:-1,cross:rand()*11-5.5,land:l})
+}
+function row(d){
+let span=32+rand()*6,level=Math.min(1,d/650),center=d+span*.5,l=locationAt(center)
+const slot=nextGift>=d&&nextGift<d+span
+const hasGift=slot&&rand()<.5
+const at=Math.max(d+2,Math.min(nextGift,d+span-2))
+if(slot)nextGift=(Math.floor(nextGift/250)+1)*250+50+rand()*150
+let rolling=!hasGift&&(l===0||l===2)&&center>=rollingAt
+let from=pathX,to=(from>0?-1:1)*(2.5+rand()*3.5)
+let line=q=>from+(to-from)*(q-d)/span
+let occupied=[]
+function free(q,x,r){
+return !occupied.some(([p,y,w])=>Math.abs(p-q)<3.7&&Math.abs(x-y)<r+w+.6)
+}
+if(rolling){roller(center,l);rollingAt=center+104+rand()*52}
+if(hasGift){
+pickup(at,line(at),rand()<.5?7:8)
+occupied.push([at,line(at),1.25])
+}
+let count=Math.floor((span/32)*(9+4*level))
+for(let tries=0,n=0;tries<160&&n<count;tries++){
+let q=d+2+rand()*(span-4),x=rand()*23-11.5
+if(rolling&&Math.abs(q-center)<6.4)continue
+let u=rand(),type=u<.26?4:u<.47?1:u<.68?5:u<.89?2:3
+let r=[0,1.74,1.49,.65,2.22,1.78][type]
+if(Math.abs(x-line(q))<r+1.12||!free(q,x,r))continue
+if(occupied.some(([p])=>Math.abs(q-p)<.78))continue
+spawn(dist-q,type,x);occupied.push([q,x,r]);n++
+}
+for(let j=0;j<2;j++){
+let q=d+(j?.77:.22)*span,x=rand()*18-9
+if(!free(q,x,1)||rand()>.57)continue
+if(rand()<.18)shoe(dist-q,x);else spawn(dist-q,0,x)
+}
+pathX=to
+return span
+}
+function powerText(){
+let labels=[]
+if(helmets)labels.push('Skydd × '+helmets)
+if(magTime>0)labels.push('🧲 '+Math.ceil(magTime)+' s')
+$('powers').textContent=labels.join('   ·   ')
+$('powers').hidden=mode!=='run'||!labels.length
+}
+function state(m){
+held.clear();mode=m;let play=m==='run'
+for(let s of ['header','nav'])document.querySelector(s).hidden=!play
+document.querySelector('main').hidden=$('veil').hidden=play
+$('best').textContent='🏆  Rekord  '+record+' m'
+if(m==='end')season(0);if(m==='end'||m==='pause'){
+$('info').textContent=(m==='end'?'Ritten är slut! ':'Paus • ')+Math.floor(dist)+' m  ·  🥕 '+score
+$('go').textContent=m==='pause'?'Fortsätt':'Rid igen'
+}}
+function start(){audioOn();
+if(mode!=='pause'){beginRide();
+for(let o of items)S.remove(o.a)
+items=[];foot=landing=buffer=dist=score=vx=h=v=phase=pony.position.x=0
+spawn(-15,0,1.8)
+next=26;forest.forEach((a,i)=>a.position.z=17-i%28*5)
+}
+document.activeElement?.blur();state('run')}
+const rider=true
+let sound=true,ctx,landing=0,buffer=0
+function audioOn(){if(sound&&window.AudioContext){ctx??=new AudioContext();initAudio();if(ctx.state==='suspended')ctx.resume()}}
+$('view').onclick=()=>{sound=!sound;audioOn();$('view').textContent=sound?'Ljud på':'Ljud av';$('view').blur()}
+const levelVersion=5
+const defaults={coins:0,shoes:0,xp:0,breed:0,owned:[0],names:['Kanel','Tuss','Frost','Storm','Luna'],care:[0,0,0,0,0],gear:0,volume:.55,bob:.7,quality:1,land:0,weather:0,day:0,paints:{coat:[0],mane:[0]},looks:Array.from({length:5},()=>({coat:0,mane:0})),ach:[],daily:'',dailyDist:0,dailyWin:false}
+const saveKey='stjarngalopp_v1_'+levelVersion;let data={...defaults},storeOK=true
+try{Object.assign(data,JSON.parse(localStorage[saveKey]||'{}'))}catch{storeOK=false}
+if(!data.autoTourVersion){Object.assign(data,{land:6,weather:3,day:3,autoTourVersion:1});saveData()}
+delete data.bonus
+if(levelVersion<4)data.breed=0
+function saveData(){try{localStorage[saveKey]=JSON.stringify(data)}catch{storeOK=false}}
+let jumped=0,lastD=0,ended=false
+const dialog=$('panel'),names=['New Forest','Shetlandsponny','Islandshäst','Frieser','Enhörning'],prices=[0,12,25,45,80],worldNames=['Stjärndalen','Höstskogen','Vinterbergen','Vilda västern','Körsbärsdalen','Magiska skogen']
+function opts(id,title,values){
+return '<label>'+title+'<select id="'+id+'">'+values.map((v,i)=>'<option '+(data[id]===i?'selected':'')+' value="'+i+'">'+v+'</option>').join('')+'</select></label>'
+}
+function range(id,title){return '<label>'+title+'<input type="range" min="0" max="1" step=".05" id="'+id+'" value="'+data[id]+'"></label>'}
+function panel(title,body){
+dialog.innerHTML='<button id="close" aria-label="Stäng">×</button><small>STJÄRNDALEN · 1.'+levelVersion+'</small><h2>'+title+'</h2>'+body+(storeOK?'':'<p>Lokal lagring är inte tillgänglig.</p>')
+$('close').onclick=()=>dialog.close()
+if(!dialog.open)dialog.showModal()
+for(let el of dialog.querySelectorAll('input[type=range],select'))el.oninput=()=>{data[el.id]=+el.value;saveData();applySettings()}
+}
+function settings(){panel('Inställningar',range('volume','Ljudvolym')+range('bob','Kamerarörelse')+opts('quality','Grafik',['Låg','Normal','Hög'])+'<p>Styr med A/D eller pilarna. Hoppa med mellanslag. P pausar. Hoppa över stockar och staket, väj för höga hinder som höbalar, träd och sten.</p>')}
+function applySettings(){
+R.shadowMap.enabled=data.quality>0
+R.setPixelRatio(Math.min(devicePixelRatio,[.8,1.35,2][data.quality],(data.quality===2?2600:1750)/innerWidth))
+for(let m of meadow.children)m.count=[4200,9600,12500][data.quality]
+if(levelVersion>=4)stylePony()
+if(levelVersion>=5)season()
+}
+$('prefs').onclick=settings
+dialog.addEventListener('close',()=>{document.activeElement?.blur();if(mode!=='run')state(mode)})
+let noiseBuf,ambient,volumeNode,foot=0,breath=0,bird=0
+function initAudio(){
+if(!ctx||noiseBuf)return
+volumeNode=ctx.createGain();volumeNode.gain.value=0;volumeNode.connect(ctx.destination)
+noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
+let arr=noiseBuf.getChannelData(0);for(let i=0;i<arr.length;i++)arr[i]=rand()*2-1
+let n=ctx.createBufferSource(),f=ctx.createBiquadFilter();n.buffer=noiseBuf;n.loop=true;f.frequency.value=470
+ambient=ctx.createGain();ambient.gain.value=.05;n.connect(f).connect(ambient).connect(volumeNode);n.start()
+}
+function soundFx(freq,end,duration,amp,delay=0,noise=false){
+if(!ctx||!volumeNode||!sound)return
+let a=noise?ctx.createBufferSource():ctx.createOscillator(),b=ctx.createGain(),u=ctx.currentTime+delay
+let f=noise?ctx.createBiquadFilter():a
+if(noise){a.buffer=noiseBuf;a.connect(f);f.type='bandpass'}
+f.frequency.setValueAtTime(freq,u);f.frequency.exponentialRampToValueAtTime(end,u+duration)
+b.gain.setValueAtTime(.0001,u);b.gain.exponentialRampToValueAtTime(amp,u+duration*.09);b.gain.exponentialRampToValueAtTime(.0001,u+duration)
+f.connect(b).connect(volumeNode);a.start(u);a.stop(u+duration+.01)
+}
+function hoof(land=true){
+let soft=zones.value===2||zones.value===3,force=land?1:.52
+for(let d of (land?[0,.065]:[0,.085,.18])){
+soundFx(soft?98:144,45,.115,.32*force,d)
+soundFx(soft?2400:1250,350,.16,(soft?.37:.2)*force,d,true)
+}}
+function ambience(run,speed){
+if(!ctx||!volumeNode)return
+volumeNode.gain.setTargetAtTime(sound&&run?data.volume:0,ctx.currentTime,.045)
+if(!run||!sound)return
+ambient.gain.value=.076+speed*.006+(forecast===1?.14:0)
+if(dist>=foot&&!h){hoof(false);foot=dist+speed*.41}
+if(t>=breath){soundFx(1000,280,.82,.16,0,true);breath=t+2.7}
+if(t>=bird){soundFx(2150,3150,.16,.032);soundFx(3100,2250,.23,.023,.18);bird=t+5+rand()*7}
+}
+
+let messageTimer,preview=0,displayHorse,tailBone,stableView,stableCam,stableScene,stableFrame
+const colours=[0x94451f,0xe2be85,0xb05527,0x231e21,0xfff7f0],manes=[0x211511,0x5c3923,0xf2d594,0x151519,0xc390cd],tack=[0x392012,0x1a665f,0x86445c,0x273b62]
+const hornNew=shape(mount,0xedc36c,0,.49,-.23,.052,.41,.052,cone);hornNew.rotation.x=-.48
+function notice(msg){$('toast').textContent=msg;clearTimeout(messageTimer);messageTimer=setTimeout(()=>$('toast').textContent='',1900)}
+const dyes={
+coat:[['Original',0,0],['Fux',0xc36838,5],['Isabell',0xe8c481,7],['Skimmel',0xd6d2c8,8],['Svart',0x302a2b,9],['Silverbrun',0x796351,8]],
+mane:[['Original',0,0],['Espresso',0x311a10,3],['Linblond',0xe6c58e,4],['Koppar',0xa04d2c,5],['Silver',0xb7bdca,6],['Lavendel',0xa080b6,8]]}
+let testLook=null
+function pigment(i,key,look=data.looks[i]){return dyes[key][look[key]][1]||(key==='coat'?colours:manes)[i]}
+function paintShop(i){
+let key='coat',choice=data.looks[i][key]
+testLook={...data.looks[i]}
+panel('Färger · 🥕 '+data.coins,'<div id="stage"></div><label>Färga<select id="part"><option value="coat">Päls</option><option value="mane">Man och svans</option></select></label><div id="palette"></div><p id="description"></p><button id="apply"></button><button id="backBarn">Till stallet</button><p>Alla färger är kosmetiska. Ett köp låser upp färgen för alla hästar. Du väljer färg separat för varje häst.</p>')
+function show(){
+testLook={...data.looks[i],[key]:choice};model()
+$('palette').innerHTML=''
+dyes[key].forEach(([name,c],j)=>{
+let b=document.createElement('button');b.textContent=name;b.style.background='#fffaf1';b.style.color='#173c31'
+b.style.border=j===choice?'2px solid #236f55':'2px solid transparent'
+let dot=document.createElement('span');dot.style.cssText='display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:6px;background:#'+(c||(key==='coat'?colours:manes)[i]).toString(16).padStart(6,'0')
+b.prepend(dot);b.onclick=()=>{choice=j;show()};$('palette').append(b)
+})
+let owned=data.paints[key].includes(choice),price=dyes[key][choice][2],using=choice===data.looks[i][key]
+$('description').textContent=names[i]+' · '+dyes[key][choice][0]+(owned?'': ' · '+price+' 🥕')
+$('apply').disabled=using||(!owned&&data.coins<price)
+$('apply').textContent=using?'Vald':owned?'Använd':data.coins<price?'Saknar '+(price-data.coins)+' 🥕':'Köp och använd · '+price+' 🥕'
+$('apply').onclick=()=>{
+if(!data.paints[key].includes(choice)){if(data.coins<price)return;data.coins-=price;data.paints[key].push(choice)}
+data.looks[i][key]=choice;saveData();stylePony();dialog.querySelector('h2').textContent='Färger · 🥕 '+data.coins;show()
+}
+}
+$('part').onchange=e=>{key=e.target.value;choice=data.looks[i][key];show()}
+$('backBarn').onclick=()=>barn()
+show()
+}
+function stylePony(){
+let i=data.breed,original=!data.looks[i].coat,natural=i===0&&!data.looks[i].mane
+for(let m of [coat,...ears.map(e=>e.children[0].material)]){
+m.map=original&&(i===0||i===2)?hairMap:null
+m.color.set(original&&i===0?0xffffff:original&&i===2?0xffbb88:pigment(i,"coat"));m.needsUpdate=true
+}
+hornNew.visible=i===4
+mats[leather].color.set(tack[data.gear])
+for(let l of locks)for(let child of l.children){child.material.vertexColors=natural;child.material.color.set(natural?0xffffff:pigment(i,'mane'));child.material.needsUpdate=true}
+$('stable').textContent='Stall · 🥕 '+data.coins
+}
+function model(){
+if(!stableView){
+stableView=new T.WebGLRenderer({alpha:true,antialias:true})
+stableView.setSize(700,300,false);stableView.domElement.id='stableArt'
+stableCam=new T.OrthographicCamera(-3.98,3.98,1.71,-1.71,.01,50)
+stableCam.position.set(3.2,2.1,8);stableCam.lookAt(.2,1.52,0)
+stableScene=new T.Scene();stableScene.add(new T.HemisphereLight(0xfff9ea,0xddb694,1.85))
+let l=add(stableScene,new T.DirectionalLight(0xffecd0,2.4),3,6,2)
+}
+if(displayHorse)stableScene.remove(displayHorse)
+let p=displayHorse=group(stableScene),i=preview,c=pigment(i,"coat",testLook||data.looks[i]),hair=pigment(i,"mane",testLook||data.looks[i]),leg=[1,.72,.92,1.06,1][i]
+p.scale.setScalar([.97,.89,.95,1,1][i]);p.position.y=.12
+shape(p,0xb5ac81,0,.01,0,1.85,.013,.59)
+let q=group(p,0,leg,0)
+function part(x,y,z,w,h,d,r=0,col=c){let m=shape(q,col,x,y,z,w,h,d);m.rotation.z=r;return m}
+part(-.1,.22,0,1.13,.45,.39)
+part(-.81,.22,0,.54,.5,.44)
+part(.69,.24,0,.43,.48,.4)
+part(.99,.74,0,.332,.8,.33,-.55)
+part(1.48,1.22,0,.29,.35,.27,.25)
+part(1.74,1.08,0,.47,.216,.207,-.5)
+part(2,.92,0,.18,.17,.184,0,0x513b36)
+for(let k=-1;k<=1;k+=2){
+part(1.38,1.56,k*.115,.068,.19,.067,-.16)
+part(1.62,1.27,k*.235,.047,.052,.032,0,0x16100b)
+part(2.06,.955,k*.155,.04,.034,.018,0,0x251916)
+part(1.89,1.009,0,.052,.21,.23,-.52,tack[data.gear])
+line3(q,tack[data.gear],.023,[[1.31,1.43,k*.2],[1.53,1.14,k*.267],[1.94,.85,k*.17],[.72,.35,k*.4],[.18,.68,k*.26]])
+for(let j of [-1,1]){
+let x=j*.81+k*.105,z=k*.22
+part(x,-.14,z,j<0?.21:.136,.42,.13,j<0?.23:0)
+part(x-.025,-leg*.65,z,.077,leg*.34,.078,j*.09)
+part(x,-leg+.086,z,.113,.104,.094,0,0x302725)
+}}
+part(.01,.5,0,.51,.27,.46,0,tack[data.gear]);part(-.05,.69,0,.4,.12,.32,0,0x4c2b21)
+for(let j=0;j<10;j++)part(1.29-j*.069,1.42-j*.08,.06,.154,.242,.24,-.26,hair)
+if(i===4)shape(q,gold,1.75,1.65,0,.075,.65,.075,cone).rotation.z=-.49
+tailBone=group(q,-1.19,.44,0)
+for(let j=0;j<6;j++)shape(tailBone,hair,-.09-j*.043,-.1-j*.159,0,.11+j*.012,.26,.12).rotation.z=-.22
+$('stage').append(stableView.domElement)
+cancelAnimationFrame(stableFrame)
+function pose(ms){if(!dialog.open||!$('stage'))return;tailBone.rotation.x=.25*Math.sin(ms*.003);tailBone.rotation.z=.095*Math.cos(ms*.003);p.rotation.y=.27*Math.sin(ms*.0008);stableView.render(stableScene,stableCam);stableFrame=requestAnimationFrame(pose)}
+stableFrame=requestAnimationFrame(pose)
+}
+function barn(){testLook=null;
+let i=preview,owned=data.owned.includes(i),active=i===data.breed
+panel('Stallet · 🥕 '+data.coins,'<p>Alla hästar har samma fart, hopp och styrning.</p><div id="stage"></div><label><button id="prev">‹</button>'+names[i]+'<button id="nextHorse">›</button></label>'+
+(owned?'<button id="paint">Färger · päls och man</button><label>Namn <input id="petname" type="text" maxlength="20"></label><p>Vänskap '+data.care[i]+' / 100</p><button id="brush">Borsta</button><button id="feed">Mata · 1 🥕</button>'+opts('gear','Träns och schabrak',['Läder','Smaragd','Ros','Marin']):'<p>Pris '+prices[i]+' morötter</p>')+
+'<button id="buy">'+(active?'Vald häst':owned?'Välj häst':'Köp och välj')+'</button>')
+model()
+$('prev').onclick=()=>{preview=(i+4)%5;barn()}
+$('nextHorse').onclick=()=>{preview=(i+1)%5;barn()}
+$('buy').disabled=active||(!owned&&data.coins<prices[i])||mode==='pause'
+$('buy').onclick=()=>{if(!owned){data.coins-=prices[i];data.owned.push(i)}data.breed=i;saveData();stylePony();barn()}
+if(owned){
+$('paint').onclick=()=>paintShop(i)
+$('petname').value=data.names[i]
+$('petname').oninput=e=>{data.names[i]=e.target.value;saveData()}
+$('gear').addEventListener('change',model)
+$('feed').disabled=data.coins<1||data.care[i]>=100
+$('brush').disabled=data.care[i]>=100
+for(let id of ['feed','brush'])$(id).onclick=()=>{data.care[i]=Math.min(100,data.care[i]+(id==='feed'?12:3));if(id==='feed')data.coins--;saveData();stylePony();barn()}
+}
+}
+$('stable').onclick=()=>{preview=data.breed;barn()}
+function earn(){data.coins++;if(levelVersion===5)award('Första moroten');saveData();$('stable').textContent='Stall · 🥕 '+data.coins;soundFx(600,930,.17,.1)}
+function beginRide(){pathX=helmets=magTime=grace=0;rollingAt=77;nextGift=50+rand()*150;signTimer=0;lastD=jumped=0;ended=false;if(levelVersion===5)prepareQuest();season(0,true);notice(data.names[data.breed]+' · '+worldNames[zones.value])}
+function finishRide(){if(ended)return;ended=true;if(levelVersion===5)completeQuest();saveData();stylePony()}
+function updatePlay(dt,run){if(levelVersion===5)weatherStep(dt,run)}
+
+const zones={value:0},wet={value:0},hemisphere=S.children.find(o=>o.isHemisphereLight)
+const route={value:0},fixed={value:-1}
+function tintMaterial(m,code){
+m.onBeforeCompile=shader=>{
+shader.uniforms.route=route;shader.uniforms.fixedLand=fixed
+shader.vertexShader='varying float courseZ;\n'+shader.vertexShader.replace('#include <project_vertex>','courseZ=(modelMatrix*vec4(transformed,1.)).z;\n#include <project_vertex>')
+shader.fragmentShader=`varying float courseZ;
+uniform float route,fixedLand;
+vec3 colourFor(float zone,vec3 base){
+vec4 diffuseColor=vec4(base,1.);
+float val=dot(base,vec3(.3,.57,.13));
+${code}
+return mix(base,diffuseColor.rgb,(zone==1.?0.5:1.)*${trees.includes(m)?"0.5":"1.0"});
+}
+`+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+float d=max(0.,route-courseZ);
+float boundary=floor((d+125.)/250.);
+float leftZone=fixedLand>=0.?fixedLand:mod(max(0.,boundary-1.),6.);
+float rightZone=fixedLand>=0.?fixedLand:mod(boundary,6.);
+float blend=smoothstep(-22.,22.,d-boundary*250.+2.*sin(d*.34));
+diffuseColor.rgb=mix(colourFor(leftZone,diffuseColor.rgb),colourFor(rightZone,diffuseColor.rgb),blend);`)
+}
+m.customProgramCacheKey=()=>code+(trees.includes(m)?"tree":"other")
+}
+const originalWind=grassMat.onBeforeCompile
+grassMat.onBeforeCompile=shader=>{
+originalWind(shader);shader.uniforms.route=route;shader.uniforms.fixedLand=fixed
+shader.vertexShader='uniform float route,fixedLand;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+float loc=max(0.,route-modelMatrix[3].z-instanceMatrix[3].z);
+float q=fixedLand>=0.?fixedLand*250.+125.:mod(loc,1500.);
+float bare=smoothstep(478.,522.,q)*(1.-smoothstep(978.,1022.,q));
+transformed*=1.-bare;
+#include <project_vertex>`)
+}
+function scenery(){
+let d=route.value=mode==='home'?0:dist
+fixed.value=data.land===6?-1:data.land
+for(let [i,a] of forest.entries()){
+let local=Math.max(0,d-a.position.z)
+let desert=data.land===6?Math.floor((local+Math.sin(i*17)*13)/250)%6===3:data.land===3
+for(let p of a.children)p.visible=p===west[i]?desert:!desert
+}
+let n=Math.round(d/250),auto=data.land===6
+let from=auto?Math.max(0,n-1)%6:data.land,to=auto?n%6:data.land
+let mix=T.MathUtils.smoothstep(d-250*n,-48,32)
+let palette=[0xffffff,0xffcf99,0xffffff,0xffffff,0xffedf5,0x71a1fd]
+grassMat.color.set(palette[from]).lerp(tmp.set(palette[to]),mix)
+return {from,to,mix}
+}
+const tmp=new T.Color()
+let signTimer=0,wetness=0
+function announceWorld(){
+$('region').textContent='✦  '+worldNames[zones.value]+'  ·  '+Math.floor(dist/250)*250+' m'
+signTimer=4
+}
+for(let m of [...trees,thicket])tintMaterial(m,`
+if(zone==1.)diffuseColor.rgb=vec3(2.4,.62,.085)*val;
+if(zone==2.)diffuseColor.rgb=mix(vec3(.09,.16,.17),vec3(.93,.97,1.),smoothstep(.043,.29,val));
+if(zone==3.)diffuseColor.rgb=vec3(1.7,.84,.35)*val;
+if(zone==4.)diffuseColor.rgb=mix(vec3(.12,.05,.04),vec3(1.,.51,.71),smoothstep(.02,.23,val));
+if(zone==5.)diffuseColor.rgb=vec3(.86,.61,2.4)*val;`)
+tintMaterial(grass,`
+if(zone==1.)diffuseColor.rgb=val*vec3(1.9,.76,.17);
+if(zone==2.)diffuseColor.rgb=vec3(.63,.78,.89)*(.79+val*.65);
+if(zone==3.)diffuseColor.rgb=vec3(.79,.43,.19)*(.52+val*1.6);
+if(zone==4.)diffuseColor.rgb+=vec3(.06,.015,.04);
+if(zone==5.)diffuseColor.rgb=val*vec3(.33,1.14,1.4);`)
+const west=[]
+for(let [n,a] of forest.entries()){
+let g=group(a);west.push(g)
+let i=Math.sign(a.userData.side)
+shape(g,0x446838,0,1.55,0,.24,1.96,.24)
+for(let k of [-1,1]){
+shape(g,0x4c743b,k*.31,1.35+.3*k,0,.48,.16,.16)
+shape(g,0x4c743b,k*.64,1.82+.3*k,0,.16,.65,.16)}
+if(n%3===0)for(let k=0;k<4;k++)shape(g,k%2?0xa64c2e:0xc57146,i*14,k*3.1,0,13-k*1.4,2.8,11-k*.72,stone)
+}
+const flakes=new T.BufferGeometry(),dots=new Float32Array(1700*3)
+for(let j=0;j<dots.length;j+=3){dots[j]=rand()*40-20;dots[j+1]=rand()*22-5;dots[j+2]=rand()*48-46}
+flakes.setAttribute('position',new T.BufferAttribute(dots,3))
+const shower=add(S,new T.Points(flakes,new T.PointsMaterial({color:0xffffff,size:.078,transparent:true,opacity:.8,depthWrite:false})),0,0,0)
+shower.frustumCulled=false
+let skyTint=new T.Color(),fogTint=new T.Color(),cycle=0,forecast=0
+const dusk=new T.Color(0xffab5d),noon=new T.Color(0xffe6bb)
+let nextWeather=0,priorWeather=-1,priorZone=-1
+const climate=[[1,.24],[1,.49],[2,.68],[1,.06],[1,.21],[1,.37]]
+function weatherFor(l){
+let [kind,chance]=climate[l]
+return data.weather===3?(rand()<chance?kind:0):data.weather===kind?kind:0
+}
+function rollWeather(l){
+forecast=weatherFor(l);nextWeather=cycle+10+rand()*12
+}
+function season(distance=mode==='run'||mode==='pause'?dist:0,reset=false){
+let l=zones.value=data.land===6?Math.floor(distance/250)%worldNames.length:data.land
+if(reset||l!==priorZone||priorWeather!==data.weather)rollWeather(l)
+priorZone=l;priorWeather=data.weather
+motes.visible=l===5||l===0
+$('trails').textContent='Världar'
+document.querySelector('main small').textContent='✦  '+worldNames[l].toUpperCase()+'  ✦'
+}
+function weatherStep(dt,run){
+if(run)cycle+=dt
+if(run&&data.land===6&&zones.value!==Math.floor(dist/250)%worldNames.length){
+season(dist);announceWorld()
+}
+let l=zones.value
+if(run&&cycle>=nextWeather&&data.weather===3)rollWeather(l)
+let w=forecast
+let light=data.day===3?.5+.5*Math.cos(cycle*.066):[1,.51,0][data.day]
+let {from,to,mix}=scenery()
+if(run)signTimer=Math.max(0,signTimer-dt)
+$('region').style.opacity=run?Math.min(1,signTimer*2):0
+light*=T.MathUtils.lerp(from===5?.65:1,to===5?.65:1,mix)
+wetness+=((w?1:0)-wetness)*(1-Math.exp(-dt*1.6))
+sun.intensity=(.45+light*1.94)*(1-.38*wetness)
+hemisphere.intensity=1+light*.69
+sun.color.set(0x9bb7ff).lerp(dusk,Math.min(1,light*2)).lerp(noon,Math.max(0,light*2-1))
+const skiesByLand=[0xffffff,0xffedd7,0xe3f6ff,0xffcd93,0xffddec,0xd398ff];skyTint.set(skiesByLand[from]).lerp(tmp.set(skiesByLand[to]),mix)
+skyPanel.material.color.copy(skyTint).multiplyScalar((.115+.885*light)*(1-.36*wetness))
+const fogs=[0xd4e2e8,0xe3d6c2,0xe1f2ff,0xffcd9c,0xffdeee,0xc0a1f2];fogTint.set(fogs[from]).lerp(tmp.set(fogs[to]),mix)
+S.fog.color.copy(fogTint).multiplyScalar(.23+.77*light);S.fog.far=108-34*wetness
+let border=data.land===6&&dist>125?T.MathUtils.smoothstep(Math.abs(dist-Math.round(dist/250)*250),0,17):1
+shower.material.opacity=.8*border
+motes.children[0].material.transparent=true
+motes.children[0].material.opacity=border
+shower.visible=w!==0||l===4||l===1||l===5
+if(!shower.visible)return
+shower.material.color.set(w===2?0xffffff:w===1?0xb7dcff:l===4?0xffadcd:l===1?0xf79c32:0xf9cbff)
+shower.material.size=w===1?.039:.09
+flakes.setDrawRange(0,w?1650:340)
+for(let j=0;j<dots.length;j+=3){
+dots[j+1]-=dt*(w===1?15:w===2?2.8:1.55);if(dots[j+1]<-5)dots[j+1]+=22
+dots[j]+=dt*Math.sin(t+j);dots[j+2]+=dt*(run?14:1);if(dots[j+2]>2)dots[j+2]-=48
+}
+flakes.attributes.position.needsUpdate=true
+}
+$('trails').onclick=()=>{
+panel('Världar',opts('land','Bana',[...worldNames,'Automatiskt · 250 m'])+opts('weather','Väder',['Klart','Regn','Snö','Slumpat efter bana'])+opts('day','Ljus',['Dag','Solnedgång','Natt','Dynamiskt'])+'<p>Automatisk ritt börjar i Stjärndalen och byter bana var 250:e meter. Ljuset följer tiden du rider. Snö förekommer bara i Vinterbergen.</p><button id="resetTour">Återställ till automatiskt</button>')
+$('land').disabled=mode==='pause'
+$('resetTour').disabled=mode==='pause'
+function choices(){
+let auto=data.land===6
+for(let n of [1,2])$('weather').options[n].disabled=auto||climate[data.land][0]!==n
+if($('weather').selectedOptions[0].disabled)data.weather=3
+$('weather').value=data.weather;saveData();season()
+}
+$('land').addEventListener('change',choices)
+$('resetTour').onclick=()=>{data.land=6;data.day=data.weather=3;$('land').value=6;$('weather').value=$('day').value=3;choices()}
+choices()
+}
+let shoeGeo=new T.TorusGeometry(.38,.083,8,32,4.78)
+function shoe(z,x){
+let a=group(S,x,1,z);items.push({a,type:6,x})
+shape(a,0xffc42e,0,0,0,1,1,1,shoeGeo).rotation.z=2.33
+mats[0xffc42e].emissive.setHex(0x9f4f01)
+}
+function award(title){
+if(data.ach.includes(title))return
+data.ach.push(title);data.xp+=25;notice('✦ '+title+' · 25 XP')
+}
+function today(){
+let day=new Date().toDateString()
+if(data.daily!==day){data.daily=day;data.dailyDist=0;data.dailyWin=false}
+}
+function prepareQuest(){today()}
+function completeQuest(){
+today();data.dailyDist+=Math.floor(dist);data.xp+=Math.floor(dist/5)+score*3
+if(dist>=100)award('Hundra meter')
+if(dist>=300)award('Långritt')
+if(score>=3)award('Morotsjägare')
+if(data.dailyDist>=400&&!data.dailyWin){data.dailyWin=true;data.coins+=5;data.shoes++;notice('Dagens mål! +5 morötter och en hästsko')}
+}
+$('goals').onclick=()=>{
+today()
+panel('Mål och prestationer','<p>Nivå '+(1+Math.floor(data.xp/150))+' · '+data.xp+' XP · '+data.shoes+' gyllene hästskor</p><progress max="150" value="'+data.xp%150+'"></progress><p>Rid totalt 400 m idag. Du har ridit '+data.dailyDist+' m. '+(data.dailyWin?'Klart!':'Belöning · 5 morötter och 1 hästsko.')+'</p>'+'<h3>Prestationer</h3>'+['Första moroten','Hundra meter','Långritt','Morotsjägare'].map((a,i)=>'<p>'+(data.ach.includes(a)?'✓ ':'○ ')+a+' · '+['Ta en morot','Rid 100 m','Rid 300 m','Ta tre morötter i en ritt'][i]+'</p>').join(''))
+
+}
+
+
+
+function action(k,id=k){
+
+if(mode!=='run'){if(k==='Space'||k==='Enter'||(mode==='pause'&&k==='KeyP'))start();return}
+if(['ArrowLeft','KeyA'].includes(k))held.set(id,-1)
+if(['ArrowRight','KeyD'].includes(k))held.set(id,1)
+if(['Space','ArrowUp','KeyW'].includes(k))buffer=.12
+if(['KeyP','Escape'].includes(k))state('pause')
+}
+$('go').onclick=start
+for(let [id,k] of Object.entries({left:'KeyA',right:'KeyD',jump:'Space',pause:'KeyP'})){
+let b=$(id)
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);action(k,e.pointerId)}
+b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>held.delete(e.pointerId)
+}
+onkeyup=e=>held.delete(e.code)
+onkeydown=e=>{if(dialog.open||e.target.matches('button')&&e.code==='Enter')return;if(!e.repeat)action(e.code);if(['Space','Enter'].includes(e.code))e.preventDefault()}
+onblur=()=>{if(mode==='run')state('pause')}
+applySettings();terrain();state('home')
+let last=performance.now()
+function frame(now){
+let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t+=dt
+let run=mode==='run',speed=Math.min(21,13.5+dist*.012),step=run?dt*speed:0
+ambience(run,speed);if(run){
+let oldCut=Math.min(0,.24+3.83*Math.sin(grade));let oldX=pony.position.x,oldH=h;dist+=step;phase+=step*1.32
+let dir=Math.sign([...held.values()].reduce((a,b)=>a+b,0))
+vx+=(dir*11-vx)*(1-Math.exp(-dt*(dir?15:24)))
+let drift=bend(dist)-bend(dist-step)
+let target=oldX+vx*dt-drift
+pony.position.x=Math.max(-12.5,Math.min(12.5,target))
+if(target!==pony.position.x)vx=0
+pony.rotation.y+=(-Math.atan2(vx,speed)*(rider?.12:.46)-pony.rotation.y)*(1-Math.exp(-12*dt))
+body.rotation.z=-vx*(rider?.002:.009)
+
+landing=Math.max(0,landing-dt)
+if(buffer>0&&!h){v=8.89;buffer=landing=0}
+buffer-=dt
+h=Math.max(0,h+v*dt-12.345*dt*dt);v=h?v-24.69*dt:0
+if(oldH&&!h){landing=.21;hoof()}
+while(next<dist+110)next+=row(next);magTime=Math.max(0,magTime-dt);grace=Math.max(0,grace-dt)
+meadow.position.z=dist%100-87
+for(let a of forest)if((a.position.z+=step)>17)a.position.z-=140
+terrain();let cut=Math.min(0,.24+3.83*Math.sin(grade));items=items.filter(item=>{let {a,type,x}=item
+let z=a.position.z+=step;a.position.x=x+curve(z);a.position.y=rise(z)
+let shift=0
+if(type===9){
+let speedX=item.dir*.4
+x=item.cross+speedX*z
+let previous=Math.max(-14,Math.min(14,x-speedX*step))
+x=Math.max(-14,Math.min(14,x));shift=x-previous
+a.position.x=x+curve(z);item.wheel.rotation.z=-x/1.14
+}else if(type===7||type===8){
+a.position.y+=1.46+.115*sin(t*3);a.rotation.y=.35*sin(t*2);a.rotation.z=type===8?-.25:0
+}else if(type===6){a.rotation.y=t*3;a.position.y+=1.2}else if(!type){a.scale.setScalar(1.3);a.position.y+=1+.1*Math.sin(t*4+z);a.rotation.z=.45;a.rotation.y=t*3}
+if(!type&&a.visible){
+if((magTime>0)&&z>=-15&&z<=0&&Math.abs(a.position.x-pony.position.x)<10)item.pulled=true
+if(item.pulled){
+let f=T.MathUtils.smoothstep(z,-15,-2)
+a.position.x=T.MathUtils.lerp(a.position.x,pony.position.x,f)
+a.position.y+=f*(1.9+h*.65)
+if(z>=-2){score++;earn();a.visible=false}
+}}
+let width=[1.15,1.74,1.49,.65,2.22,1.78,1.5,1.58,1.58,1.49][type]
+if(mode==='run'&&a.visible&&contact(z-cut,step+oldCut-cut,(type===5||type===9?1.18:.72)-cut,oldX-drift-a.position.x+shift,pony.position.x-a.position.x,oldH,h,width,type===1||type===4)){
+if(type===7||type===8){
+a.visible=false
+if(type===7){helmets++;notice('Ridhjälm · en extra träff')}
+else{magTime+=15;notice('Magnet +15 s')}
+soundFx(460,1050,.28,.14)
+}else if(type===6){data.shoes++;saveData();notice("Gyllene hästsko +1");a.visible=false}else if(!type){score++;earn();a.visible=false}
+else if(grace>0){a.visible=false}else if(helmets){notice('Hjälmen tog träffen');helmets--;grace=.65;a.visible=false}else{
+record=Math.max(record,Math.floor(dist));try{localStorage.gallopBest=record}catch{}finishRide();state('end')
+}}
+if(type===3&&a.visible)a.visible=z<1||Math.abs(a.position.x-pony.position.x)>3.4; if(z>9)S.remove(a);return z<=9})
+$('meters').textContent=Math.floor(dist)+' m';$('count').textContent='🥕 '+score
+}
+let dip=.12*Math.sin(Math.PI*landing/.21),x=pony.position.x
+powerText();animateMount(dip);updatePlay(dt,run);let first=true;let fov=(C.aspect<.8?87:79)+Math.min(6,dist*.01)
+if(C.fov!==fov){C.fov=fov;C.updateProjectionMatrix()}
+if(first){
+C.position.set(x,3.83+h*(.2+.67*data.bob)-dip*data.bob,.24+3.83*Math.sin(grade))
+C.rotation.set(-.115+grade*(.46+.5*data.bob),0,0)
+}else if(mode==='home'){
+let narrow=C.aspect<1
+C.position.set(narrow?6:5,2.5,narrow?-4:-3.2);C.lookAt(0,narrow?2.75:1.42,narrow?0:2.1)
+}else{C.position.set(x,4.85-5*grade,6.25);C.lookAt(x,1.3+5*grade,-6.8)}
+skyPanel.position.x=x;world();R.render(S,C);requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></body></html>
+
+
