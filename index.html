@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.5</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.6</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -214,6 +214,20 @@ b.array[i]=m.userData.side[j]+curve(z);b.array[i+1]=rise(z)+.03
 }
 b.needsUpdate=true
 }
+}
+// Resolve a solid obstacle once at its leading edge, never along its sides.
+// Interpolate both horse and obstacle so a late turn within one frame is safe.
+function frontHit(item,z,step,oldCut,cut,dx0,dx1,h0,h1,width){
+if(item.cleared||step<=0)return false
+const depth=item.type===5||item.type===9?1.18:.72
+const before=z-step
+if(before>=oldCut||before>=-depth){item.cleared=true;return false}
+if(z < -depth)return false
+item.cleared=true
+const f=(-depth-before)/step
+if(-depth>=oldCut+(cut-oldCut)*f)return false
+if(Math.abs(dx0+(dx1-dx0)*f)>=width)return false
+return !(item.type===1||item.type===4)||h0+(h1-h0)*f<1.04
 }
 function contact(z,step,depth,dx0,dx1,h0,h1,width,jumpable){
 let before=z-step
@@ -1339,7 +1353,11 @@ a.position.y+=f*(1.9+h*.65)
 if(z>=-2){score++;earn();a.visible=false}
 }}
 let width=[1.15,1.74,1.49,.65,2.22,1.78,1.5,1.58,1.58,1.49][type]
-if(mode==='run'&&a.visible&&contact(z-cut,step+oldCut-cut,(type===5||type===9?1.18:.72)-cut,oldX-drift-a.position.x+shift,pony.position.x-a.position.x,oldH,h,width,type===1||type===4)){
+const dx0=oldX-drift-a.position.x+shift,dx1=pony.position.x-a.position.x
+const solid=(type>=1&&type<=5)||type===9
+if(mode==='run'&&a.visible&&(solid
+ ?frontHit(item,z,step,oldCut,cut,dx0,dx1,oldH,h,width)
+ :contact(z-cut,step+oldCut-cut,.72-cut,dx0,dx1,oldH,h,width,false))){
 if(type===7||type===8){
 a.visible=false
 if(type===7){helmets++;notice('Ridhjälm · en extra träff')}
