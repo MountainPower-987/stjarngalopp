@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.7</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.8</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -32,8 +32,8 @@ nav button span{transition:opacity .55s}nav.quiet span{opacity:0}#choose,#abando
 #pin{position:absolute;top:-4px;height:15px;width:4px;background:white;box-shadow:0 0 3px #172017;transform:translateX(-50%);border-radius:3px}
 #turbo i{display:block;height:100%;border-radius:5px;background:#ffcf40}
 @media(max-width:500px){#takeoff{bottom:14%;font-size:12px;width:48vw}#turbo{font-size:12px}}
-</style>
-<body><div id="takeoff" hidden><span id="jumpLabel"></span><div><i id="pin"></i></div></div><div id="turbo" hidden><span id="boostLabel"></span><div><i id="fill"></i></div></div><canvas hidden id="radar" width="180" height="180"></canvas><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><button id="choose">Banhoppning</button><button id="trial">Tidstävling</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
+.courseRow{display:block;width:100%;text-align:left;border-radius:14px;padding:12px 18px}.courseRow span{font-size:14px;font-weight:400}#advance,#courses{margin:5px 4px 8px 0;padding:12px 16px;font-size:16px}#advance{background:#ffde72}#courses{background:#224d41;color:white}</style>
+<body><div id="takeoff" hidden><span id="jumpLabel"></span><div><i id="pin"></i></div></div><div id="turbo" hidden><span id="boostLabel"></span><div><i id="fill"></i></div></div><canvas hidden id="radar" width="180" height="180"></canvas><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button hidden id="advance">Nästa bana ›</button><button id=go>Rid iväg &nbsp; ›</button><button hidden id="courses">Välj bana</button><button id="choose">Banhoppning</button><button id="trial">Tidstävling</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
 <header hidden><b id=meters></b><b id=count></b><button id=view>Ljud på</button><button id=pause>Ⅱ</button></header><nav hidden aria-label="Ridkontroller"><button id=left aria-label="Styr vänster"><span>‹</span></button><button id=jump><span>↑ Hoppa</span></button><button id=right aria-label="Styr höger"><span>›</span></button></nav>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.05,240),R=new T.WebGLRenderer({antialias:true}),$=id=>document.getElementById(id)
@@ -1146,6 +1146,43 @@ if(C.parent!==stadium)stadium.add(C);R.render(stadium,C)
 let free=false,field,ride,markers=[],guide=[],sphereSky
 const routeGates=[[-12,8,0],[-12,-11,0],[2,-22,1],[18,-9,2],[18,11,2],[5,23,3],[0,6,0],[0,-9,0],[-15,-23,3],[-24,6,2]]
 const mapCanvas=$('radar'),pen=mapCanvas.getContext('2d')
+const levels=[
+ {name:'Ängsritten',limit:26,gates:[[-12,8,0],[-12,-13,0],[4,-23,1],[19,-7,2],[19,15,2]]},
+ {name:'Björkslingan',limit:27,gates:[[-12,8,0],[-19,-13,0],[-2,-24,1],[19,-17,1],[22,4,2],[5,18,3]]},
+ {name:'Sjösvängen',limit:30,gates:[[-12,8,0],[-3,-7,0],[13,-20,1],[24,-3,2],[16,18,2],[-1,24,3],[-21,18,3],[-25,-5,0]]},
+ {name:'Ekhagens cup',limit:28,gates:[[-12,8,0],[-18,-9,0],[-5,-20,1],[15,-14,1],[22,4,2],[9,17,3],[-6,21,3],[-1,2,0],[14,-3,1]]},
+ {name:'Stjärnfinalen',limit:27,gates:routeGates}
+]
+let pool,level=0
+data.courseTimes??=[]
+function unlocked(n){return n===0||data.courseTimes[n-1]>0&&data.courseTimes[n-1]<levels[n-1].limit}
+if(levels[data.lastLevel]&&unlocked(data.lastLevel))level=data.lastLevel
+function selectCourse(n){
+if(!levels[n]||!unlocked(n))return
+level=n;data.lastLevel=n;saveData();if(dialog.open)dialog.close();home(true,true)
+}
+$('courses').onclick=()=>{
+panel('Välj hoppbana','<p>Rid under tidsgränsen för att låsa upp nästa bana. Du får försöka hur många gånger du vill.</p>'+levels.map((a,n)=>
+'<button class="courseRow" data-level="'+n+'" '+(unlocked(n)?'':'disabled')+'><strong>'+(n+1)+'. '+a.name+'</strong> · '+a.gates.length+' hinder<br><span>Under '+a.limit+' s · '+(!unlocked(n)?'Låst':data.courseTimes[n]?clockText(data.courseTimes[n]):'Ingen tid än')+'</span></button>').join(''))
+for(let b of dialog.querySelectorAll('.courseRow'))b.onclick=()=>selectCourse(+b.dataset.level)
+}
+$('advance').onclick=()=>selectCourse(level+1)
+function recordCourse(r){
+let time=Math.round(r.time*100)/100
+r.time=time;r.qualified=time<levels[level].limit
+if(!data.courseTimes[level]||time<data.courseTimes[level])data.courseTimes[level]=time
+saveData()
+}
+function placeCourse(){
+pool??=markers.slice()
+pool.forEach(m=>m.g.visible=false)
+markers=levels[level].gates.map(([x,z,q],i)=>{
+let m=pool[i];m.g.position.set(x,0,z);m.g.rotation.y=-q*pi/2
+return Object.assign(m,{x,z,dx:Math.round(sin(q*pi/2)),dz:-Math.round(cos(q*pi/2))})
+})
+}
+
+
 function buildField(){
 field=new T.Scene();field.background=new T.Color(0x9bd6ef);field.fog=new T.Fog(0xf5ebd6,60,132)
 field.add(new T.HemisphereLight(0xfff9f1,0xe6d6ad,2))
@@ -1186,7 +1223,7 @@ for(let j=0;j<58;j++){let dot=dashes[0].clone();dot.material=dot.material.clone(
 let surge=0
 function airTime(r,f,dt){return r.launch==null?Infinity:r.time-r.launch-dt*(1-f)}
 function resetField(){surge=0;
-if(!field)buildField()
+if(!field)buildField();placeCourse()
 ride={x:-12,z:26,yaw:0,turn:0,idx:0,time:0,left:0,modifier:1,perfect:0,knock:0,miss:0,plus:0,warning:0}
 for(let m of markers){m.bars.rotation.z=m.bars.position.y=0;m.g.visible=true;m.passed=false}
 }
@@ -1211,11 +1248,11 @@ if(height<1.09&&!m.passed){r.modifier=.75;r.left=3}
 continue}
 m.passed=true;r.idx++
 if(height<1.09){r.knock++;m.bars.position.y=-.49;m.bars.rotation.z=.115;r.modifier=.75;r.left=3;hint('Rivning · −25 % fart');soundFx(183,54,.36,.31)}
-else if(Math.abs(airTime(r,f,dt)-.36)<=.035&&off<=1.1){r.perfect++;r.modifier=1.25;r.left=3;hint('Perfekt hopp · +25 % fart');melody('perfect');soundFx(380,1560,.45,.115,.12)}
+else if(Math.abs(airTime(r,f,dt)-.45)<=.035){r.perfect++;r.modifier=1.25;r.left=3;hint('Perfekt hopp · +25 % fart');melody('perfect');soundFx(380,1560,.45,.115,.12)}
 else{hint('Felfritt!');soundFx(510,760,.17,.14)}
 if(r.idx===markers.length){
 r.time-=dt*(1-f)
-if(!data.fieldBest||r.time<data.fieldBest){data.fieldBest=r.time;saveData()}
+recordCourse(r)
 melody('finish');state('end');return
 }
 }}
@@ -1226,8 +1263,8 @@ C.rotation.set(C.rotation.x,-r.yaw,0,'YXZ')
 sphereSky.position.set(x+84*u,60,z+84*v);sphereSky.rotation.y=-r.yaw
 if(C.parent!==field)field.add(C)
 for(let a of markers){a.halo.visible=a===m;a.halo.position.y=.12*sin(t*4)}
-$('meters').textContent='Hinder '+Math.min(r.idx+1,10)+'/10'
-$('count').textContent=clockText(r.time)
+$('meters').textContent='Hinder '+Math.min(r.idx+1,markers.length)+'/'+markers.length
+$('count').textContent=clockText(r.time)+' / '+levels[level].limit+' s'
 $('powers').hidden=mode!=='run'
 for(let dot of guide)dot.visible=false
 if(m){
@@ -1237,14 +1274,14 @@ let travel=forward/align
 let pace=8*r.modifier
 let eta=travel<=r.left*pace?travel/pace:r.left+(travel-r.left*pace)/8
 let landingOffset=Math.abs((dx-u*travel)*m.dz-(dz-v*travel)*m.dx)
-let approaching=align>.4&&forward>0&&landingOffset<3.1
-let ready=approaching&&eta>=.227&&eta<=.493&&!h
-let sweet=ready&&Math.abs(eta-.36)<=.035&&landingOffset<=1.1
+let approaching=align>.01&&forward>0&&landingOffset<3.1
+let ready=approaching&&eta>=.317&&eta<=.583&&!h
+let sweet=ready&&Math.abs(eta-.45)<=.035
 $('takeoff').hidden=mode!=='run'||!approaching||eta>1.15||h>0
-$('pin').style.left=T.MathUtils.clamp(50+(.36-eta)*100/.7,0,100)+'%'
-$('jumpLabel').textContent=(sweet?'★ Hoppa!':ready?'Hoppa':eta<.227?'För sent':landingOffset>1.1?'Mot mitten':'Avstamp')+' · '+travel.toFixed(1).replace('.',',')+' m'
+$('pin').style.left=T.MathUtils.clamp(50+(.45-eta)*100/.7,0,100)+'%'
+$('jumpLabel').textContent=(sweet?'★ Hoppa!':ready?'Hoppa':eta<.317?'För sent':'Avstamp')+' · '+travel.toFixed(1).replace('.',',')+' m'
 $('jumpLabel').style.color=sweet?'#ffde63':ready?'#74ffb2':'white'
-let aim=forward<0||side>3&&forward<5?7:Math.max(0,Math.min(7,forward-2))
+let aim=approaching?0:forward<0||side>3&&forward<5?7:Math.max(0,Math.min(7,forward-2))
 let ax=dx-aim*m.dx,az=dz-aim*m.dz
 let length=Math.hypot(ax,az),angle=Math.atan2(ax*(-v)+az*u,ax*u+az*v)
 let arrow=Math.abs(angle)<.16?'↑':Math.abs(angle)>2.6?'↶':angle>0?'→':'←'
@@ -1269,6 +1306,9 @@ R.render(field,C)
 }
 
 function modeMenu(){
+$('courses').hidden=!free||mode==='pause'
+$('advance').hidden=!(free&&mode==='end'&&ride.qualified&&level<levels.length-1)
+
 $('radar').hidden=!free||mode!=='run'
 $('trial').hidden=mode==='pause'
 $('trial').textContent=free?'Tidstävling':arenaMode?'Banhoppning':'Tidstävling'
@@ -1278,10 +1318,11 @@ $('choose').hidden=mode==='pause'
 $('abandon').hidden=mode!=='pause'
 if(!arenaMode)return
 if(free){
-document.querySelector('main small').textContent='✦  BANHOPPNING  ✦'
-$('best').textContent=data.fieldBest?'Bästa tid · '+clockText(data.fieldBest):'10 hinder · fri styrning'
+let a=levels[level]
+document.querySelector('main small').textContent=(level+1)+' / 5 · '+a.name.toUpperCase()
+$('best').textContent=a.gates.length+' hinder · Under '+a.limit+' s'+(data.courseTimes[level]?' · Rekord '+clockText(data.courseTimes[level]):'')
 $('go').textContent=mode==='pause'?'Fortsätt':mode==='end'?'Rid igen':'Starta tävling'
-$('info').textContent=mode==='end'?'Tid '+clockText(ride.time)+' · '+ride.perfect+' perfekta · '+ride.knock+' rivningar':mode==='pause'?'Paus · '+clockText(ride.time):'Håll vänster eller höger för att svänga. Ha röd flagga till höger. Hoppa på grönt. Träffa guldzonen mitt över bommen för +25 % fart i 3 sekunder.'
+$('info').textContent=mode==='end'?(ride.qualified?(level===4?'Alla banor klarade! ':'Nästa bana upplåst! '):'Försök igen! ')+clockText(ride.time)+' · '+ride.perfect+' perfekta · '+ride.knock+' rivningar':mode==='pause'?'Paus · '+clockText(ride.time):'Håll vänster eller höger för att svänga. Ha röd flagga till höger. Hoppa på grönt. Sikta på guldzonen i mätaren för +25 % fart i 3 sekunder.'
 return}
 document.querySelector('main small').textContent='✦  TIDSTÄVLING  ✦'
 $('best').textContent=data.raceBest?'Bästa tid · '+clockText(data.raceBest):'10 hinder · kortast tid vinner'
@@ -1341,9 +1382,9 @@ pony.rotation.y+=(-Math.atan2(vx,speed)*(rider?.12:.46)-pony.rotation.y)*(1-Math
 body.rotation.z=-vx*(rider?.002:.009)
 
 landing=Math.max(0,landing-dt)
-if(buffer>0&&!h){if(free)ride.launch=ride.time;v=8.89;buffer=landing=0}
+if(buffer>0&&!h){if(free)ride.launch=ride.time;v=free?7.111111:8.89;buffer=landing=0}
 buffer-=dt
-h=Math.max(0,h+v*dt-12.345*dt*dt);v=h?v-24.69*dt:0
+let gravity=free?15.802469:24.69;h=Math.max(0,h+v*dt-gravity*dt*dt*.5);v=h?v-gravity*dt:0
 if(oldH&&!h){landing=.21;hoof()}
 if(arenaMode){grade=0;if(free)fieldStep(dt,step,dir,oldH);else raceStep(dt,step,oldX,oldH)}else{
 while(next<dist+110)next+=row(next);magTime=Math.max(0,magTime-dt);grace=Math.max(0,grace-dt)
