@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.8.1</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.8.2</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -32,8 +32,42 @@ nav button span{transition:opacity .55s}nav.quiet span{opacity:0}#choose,#abando
 #pin{position:absolute;top:-4px;height:15px;width:4px;background:white;box-shadow:0 0 3px #172017;transform:translateX(-50%);border-radius:3px}
 #turbo i{display:block;height:100%;border-radius:5px;background:#ffcf40}
 @media(max-width:500px){#takeoff{bottom:14%;font-size:12px;width:48vw}#turbo{font-size:12px}}
-.courseRow{display:block;width:100%;text-align:left;border-radius:14px;padding:12px 18px}.courseRow span{font-size:14px;font-weight:400}#advance,#courses{margin:5px 4px 8px 0;padding:12px 16px;font-size:16px}#advance{background:#ffde72}#courses{background:#224d41;color:white}</style>
-<body><div id="takeoff" hidden><span id="jumpLabel"></span><div><i id="pin"></i></div></div><div id="turbo" hidden><span id="boostLabel"></span><div><i id="fill"></i></div></div><canvas hidden id="radar" width="180" height="180"></canvas><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button hidden id="advance">Nästa bana ›</button><button id=go>Rid iväg &nbsp; ›</button><button hidden id="courses">Välj bana</button><button id="choose">Banhoppning</button><button id="trial">Tidstävling</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
+.courseRow{display:block;width:100%;text-align:left;border-radius:14px;padding:12px 18px}.courseRow span{font-size:14px;font-weight:400}#advance,#courses{margin:5px 4px 8px 0;padding:12px 16px;font-size:16px}#advance{background:#ffde72}#courses{background:#224d41;color:white}
+main{width:min(510px,51vw);text-align:center;scrollbar-width:none}
+main small{display:block;line-height:20px;font-size:12px;letter-spacing:.13em}
+main h1{font-size:min(6.6vw,78px)}
+#modes,#actions,#links{display:grid;grid-template-columns:repeat(3,1fr);align-items:stretch}
+#modes{background:#fffaebed;border:1px solid #fff9;border-radius:26px;padding:4px;box-shadow:0 3px 12px #163a2824}
+#modes button,#actions button,#links button{margin:0;padding:0 2px;min-width:0;font-size:clamp(12px,1.55vw,16px);min-height:44px}
+#modes button{background:transparent;box-shadow:none;transform:none}
+#modes [aria-pressed=true]{background:#245943;color:white;box-shadow:0 2px 4px #123d3030}
+#modes button:hover:not([aria-pressed=true]){background:#e8ecdb}
+#details{margin:10px 0 14px;padding:10px;background:#fff9e6d9;border-radius:18px}
+#info,#best{margin:auto;max-width:100%;font-size:16px;line-height:1.35}
+#info{min-height:4.05em;display:grid;align-content:center;font-weight:500}
+#best{font-size:14px;padding-top:6px;color:#245943}
+#actions{grid-template-columns:1.6fr 1fr;gap:10px;margin-bottom:16px}
+#actions #go{font-size:19px;min-height:50px}
+#actions button:not(#go){background:#fff8e6;color:#183b33}
+#actions #advance{background:#ffde72}
+#links button{font-size:14px}
+main footer,#touchHelp{font-size:13px;line-height:1.4;text-shadow:0 0 5px white}
+@media(max-width:850px),(max-aspect-ratio:1/1){
+main{width:min(92vw,480px);left:50%;transform:translate(-50%,-50%);top:50%}
+main h1{font-size:min(12vw,62px)}
+#modes button,#links button{font-size:clamp(11px,3.4vw,15px)}
+#info{font-size:14px}#best{font-size:clamp(11px,3.4vw,14px)}
+#veil{background:linear-gradient(#fff7dde0,#faf4d999 65%,transparent)}
+}
+@media(max-height:540px){
+main h1{font-size:32px;margin:3px 0 6px}
+#details{margin:5px 0;padding:4px 8px}
+#info{font-size:13px}#best{padding-top:2px;font-size:12px}
+#actions{margin-bottom:8px}#actions #go{min-height:44px}
+#links{margin:5px 0}main #touchHelp,main footer{display:none}
+}
+</style>
+<body><div id="takeoff" hidden><span id="jumpLabel"></span><div><i id="pin"></i></div></div><div id="turbo" hidden><span id="boostLabel"></span><div><i id="fill"></i></div></div><canvas hidden id="radar" width="180" height="180"></canvas><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><div id="modes" role="group" aria-label="Spelläge"><button id="endless">Endless Ride</button><button id="choose">Banhoppning</button><button id="trial">Tidstävling</button></div><div id="details" aria-live="polite"><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><p id=best></p></div><div id="actions"><button id=go>Rid iväg &nbsp; ›</button><button hidden id="courses">Välj bana</button><button id="abandon" hidden>Avsluta ritt</button><button id="trails">Världar</button><button id="rules">Regler</button><button hidden id="advance">Nästa bana ›</button></div><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
 <header hidden><b id=meters></b><b id=count></b><button id=view>Ljud på</button><button id=pause>Ⅱ</button></header><nav hidden aria-label="Ridkontroller"><button id=left aria-label="Styr vänster"><span>‹</span></button><button id=jump><span>↑ Hoppa</span></button><button id=right aria-label="Styr höger"><span>›</span></button></nav>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.05,240),R=new T.WebGLRenderer({antialias:true}),$=id=>document.getElementById(id)
@@ -1312,11 +1346,12 @@ $('courses').hidden=!free||mode==='pause'
 $('advance').hidden=!(free&&mode==='end'&&ride.qualified&&level<levels.length-1)
 
 $('radar').hidden=!free||mode!=='run'
-$('trial').hidden=mode==='pause'
-$('trial').textContent=free?'Tidstävling':arenaMode?'Banhoppning':'Tidstävling'
-$('choose').textContent=arenaMode?'Endless Ride':'Banhoppning'
-$('trails').hidden=arenaMode
-$('choose').hidden=mode==='pause'
+$('modes').hidden=mode==='pause'
+const active=free?'choose':arenaMode?'trial':'endless'
+for(const button of $('modes').children)button.setAttribute('aria-pressed',String(button.id===active))
+$('trails').hidden=arenaMode||mode==='pause'
+$('rules').hidden=!arenaMode||free||mode==='pause'
+if(!$('advance').hidden)$('courses').hidden=true
 $('abandon').hidden=mode!=='pause'
 if(!arenaMode)return
 if(free){
@@ -1324,7 +1359,7 @@ let a=levels[level]
 document.querySelector('main small').textContent=(level+1)+' / 5 · '+a.name.toUpperCase()
 $('best').textContent=a.gates.length+' hinder · Under '+a.limit+' s'+(data.courseTimes[level]?' · Rekord '+clockText(data.courseTimes[level]):'')
 $('go').textContent=mode==='pause'?'Fortsätt':mode==='end'?'Rid igen':'Starta tävling'
-$('info').textContent=mode==='end'?(ride.qualified?(level===4?'Alla banor klarade! ':'Nästa bana upplåst! '):'Försök igen! ')+clockText(ride.time)+' · '+ride.perfect+' perfekta · '+ride.knock+' rivningar':mode==='pause'?'Paus · '+clockText(ride.time):'Håll vänster eller höger för att svänga. Ha röd flagga till höger. Hoppa på grönt. Sikta på guldzonen i mätaren för +25 % fart i 3 sekunder.'
+$('info').textContent=mode==='end'?(ride.qualified?(level===4?'Alla banor klarade! ':'Nästa bana upplåst! '):'Försök igen! ')+clockText(ride.time)+' · '+ride.perfect+' perfekta · '+ride.knock+' rivningar':mode==='pause'?'Paus · '+clockText(ride.time):'Håll röd flagga till höger. Hoppa på grönt och sikta på guld för 25 % extra fart i 3 sekunder.'
 return}
 document.querySelector('main small').textContent='✦  TIDSTÄVLING  ✦'
 $('best').textContent=data.raceBest?'Bästa tid · '+clockText(data.raceBest):'10 hinder · kortast tid vinner'
@@ -1334,7 +1369,7 @@ $('go').textContent='Rid igen'
 }else if(mode==='pause')$('info').textContent='Paus · '+clockText(race.time+race.plus)
 else if(mode==='home'){
 $('go').textContent='Starta tävling'
-$('info').textContent='Följ den gula linjen och hoppa när den blir grön. Perfekt hopp ger +10 % fart i 2 s. Rivning ger −25 % i 3 s. Missat hinder ger +5 s.'
+$('info').textContent='Följ den gula linjen och hoppa på grönt. Perfekta hopp ger extra fart. Missat hinder kostar 5 sekunder.'
 }
 }
 const intro=$('info').textContent
@@ -1345,8 +1380,10 @@ if(ring)resetRace()
 $('go').textContent='Rid iväg';$('info').textContent=intro;clearTimeout(messageTimer);$('toast').textContent=''
 terrain();season(0,true);state('home')
 }
-$('choose').onclick=()=>home(!arenaMode,!arenaMode)
-$('trial').onclick=()=>home(true,arenaMode&&!free)
+$('endless').onclick=()=>{if(arenaMode)home(false)}
+$('choose').onclick=()=>{if(!free)home(true,true)}
+$('trial').onclick=()=>{if(!arenaMode||free)home(true,false)}
+$('rules').onclick=()=>panel('Tidstävling','<p>Följ den gula linjen genom alla tio hinder. Hoppa när den blir grön.</p><p>Perfekt hopp ger 10 % extra fart i 2 sekunder. En rivning sänker farten med 25 % i 3 sekunder. Varje missat hinder kostar 5 sekunder.</p>')
 $('abandon').onclick=()=>home(arenaMode,free)
 
 function action(k,id=k){
