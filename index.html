@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.3</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.4</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -17,8 +17,11 @@ nav button span{display:grid;place-items:center;min-width:60px;height:54px;paddi
 nav button:active span{background:#fffae5;color:#164638}
 @media(any-pointer:coarse),(max-width:799px){nav{display:grid}footer{display:none}#touchHelp{display:block;font-size:15px;line-height:1.35;margin:5px auto 10px}}
 @media(max-height:500px){nav button span{height:44px}#touchHelp{font-size:13px}}
+nav button span{transition:opacity .55s}nav.quiet span{opacity:0}#choose,#abandon{margin-left:7px;background:#fff9e8;font-size:16px}
+#toast{top:23%;font-size:clamp(15px,2vw,22px)}
+@media(max-width:520px){header b,header button{padding:9px 10px;font-size:13px}#choose,#abandon{padding:12px;margin:0 0 8px}#go{font-size:17px;padding:13px 18px;margin-right:6px}#powers{font-size:12px!important}#region{max-width:48%}}
 </style>
-<body><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
+<body><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><button id="choose">Banhoppning</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
 <header hidden><b id=meters></b><b id=count></b><button id=view>Ljud på</button><button id=pause>Ⅱ</button></header><nav hidden aria-label="Ridkontroller"><button id=left aria-label="Styr vänster"><span>‹</span></button><button id=jump><span>↑ Hoppa</span></button><button id=right aria-label="Styr höger"><span>›</span></button></nav>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.05,240),R=new T.WebGLRenderer({antialias:true}),$=id=>document.getElementById(id)
@@ -498,7 +501,9 @@ const slot=nextGift>=d&&nextGift<d+span
 const hasGift=slot&&rand()<.5
 const at=Math.max(d+2,Math.min(nextGift,d+span-2))
 if(slot)nextGift=(Math.floor(nextGift/250)+1)*250+50+rand()*150
-let rolling=!hasGift&&(l===0||l===2)&&center>=rollingAt
+let water=center>=riverAt&&!hasGift
+if(water){crossing(center,0);riverAt=center+95+rand()*32}
+let rolling=!water&&!hasGift&&(l===0||l===2)&&center>=rollingAt
 let from=pathX,to=(from>0?-1:1)*(2.5+rand()*3.5)
 let line=q=>from+(to-from)*(q-d)/span
 let occupied=[]
@@ -513,6 +518,7 @@ occupied.push([at,line(at),1.25])
 let count=Math.floor((span/32)*(9+4*level))
 for(let tries=0,n=0;tries<160&&n<count;tries++){
 let q=d+2+rand()*(span-4),x=rand()*23-11.5
+if(water)break
 if(rolling&&Math.abs(q-center)<6.4)continue
 let u=rand(),type=u<.26?4:u<.47?1:u<.68?5:u<.89?2:3
 let r=[0,1.74,1.49,.65,2.22,1.78][type]
@@ -522,7 +528,7 @@ spawn(dist-q,type,x);occupied.push([q,x,r]);n++
 }
 for(let j=0;j<2;j++){
 let q=d+(j?.77:.22)*span,x=rand()*18-9
-if(!free(q,x,1)||rand()>.57)continue
+if(water||!free(q,x,1)||rand()>.57)continue
 if(rand()<.18)shoe(dist-q,x);else spawn(dist-q,0,x)
 }
 pathX=to
@@ -536,19 +542,19 @@ $('powers').textContent=labels.join('   ·   ')
 $('powers').hidden=mode!=='run'||!labels.length
 }
 function state(m){
-held.clear();mode=m;let play=m==='run'
+held.clear();mode=m;let play=m==='run';if(play){controlsTime=0;controls(0)}
 for(let s of ['header','nav'])document.querySelector(s).hidden=!play
 document.querySelector('main').hidden=$('veil').hidden=play
 $('best').textContent='🏆  Rekord  '+record+' m'
-if(m==='end')season(0);if(m==='end'||m==='pause'){
+if(m==='end'&&!arenaMode)season(0);if(m==='end'||m==='pause'){
 $('info').textContent=(m==='end'?'Ritten är slut! ':'Paus • ')+Math.floor(dist)+' m  ·  🥕 '+score
 $('go').textContent=m==='pause'?'Fortsätt':'Rid igen'
-}}
+}modeMenu()}
 function start(){audioOn();
-if(mode!=='pause'){beginRide();
+if(mode!=='pause'){clearTimeout(messageTimer);$('toast').textContent='';if(arenaMode)resetRace();else beginRide();
 for(let o of items)S.remove(o.a)
 items=[];foot=landing=buffer=dist=score=vx=h=v=phase=pony.position.x=0
-spawn(-15,0,1.8)
+if(!arenaMode)spawn(-15,0,1.8)
 next=26;forest.forEach((a,i)=>a.position.z=17-i%28*5)
 }
 document.activeElement?.blur();state('run')}
@@ -576,7 +582,7 @@ $('close').onclick=()=>dialog.close()
 if(!dialog.open)dialog.showModal()
 for(let el of dialog.querySelectorAll('input[type=range],select'))el.oninput=()=>{data[el.id]=+el.value;saveData();applySettings()}
 }
-function settings(){panel('Inställningar',range('volume','Ljudvolym')+range('bob','Kamerarörelse')+opts('quality','Grafik',['Låg','Normal','Hög'])+'<p>På mobil styr du genom att hålla på en sida av skärmen. Tryck i mitten för att hoppa, även under en sväng. Styr med A/D eller pilarna. Hoppa med mellanslag. P pausar. Hoppa över stockar och staket, väj för höga hinder som höbalar, träd och sten.</p>')}
+function settings(){panel('Inställningar',range('volume','Ljudvolym')+range('bob','Kamerarörelse')+opts('quality','Grafik',['Låg','Normal','Hög'])+'<p>På mobil styr du genom att hålla på en sida av skärmen. Tryck i mitten för att hoppa, även under en sväng. Styr med A/D eller pilarna. Hoppa med mellanslag. P pausar. Hoppa över stockar, staket och smala bäckar. Rid över en bro vid breda vattendrag. Väj för höbalar, träd och sten.</p>')}
 function applySettings(){
 R.shadowMap.enabled=data.quality>0
 R.setPixelRatio(Math.min(devicePixelRatio,[.8,1.35,2][data.quality],(data.quality===2?2600:1750)/innerWidth))
@@ -605,14 +611,14 @@ b.gain.setValueAtTime(.0001,u);b.gain.exponentialRampToValueAtTime(amp,u+duratio
 f.connect(b).connect(volumeNode);a.start(u);a.stop(u+duration+.01)
 }
 function hoof(land=true){
-let soft=zones.value===2||zones.value===3,force=land?1:.52
+let soft=!arenaMode&&(zones.value===2||zones.value===3),force=land?1:.52
 for(let d of (land?[0,.065]:[0,.085,.18])){
 soundFx(soft?98:144,45,.115,.32*force,d)
 soundFx(soft?2400:1250,350,.16,(soft?.37:.2)*force,d,true)
 }}
 function ambience(run,speed){
 if(!ctx||!volumeNode)return
-volumeNode.gain.setTargetAtTime(sound&&run?data.volume:0,ctx.currentTime,.045)
+volumeNode.gain.setTargetAtTime(sound&&(run||arenaMode&&mode==='end')?data.volume:0,ctx.currentTime,.045)
 if(!run||!sound)return
 ambient.gain.value=.076+speed*.006+(forecast===1?.14:0)
 if(dist>=foot&&!h){hoof(false);foot=dist+speed*.41}
@@ -731,8 +737,8 @@ for(let id of ['feed','brush'])$(id).onclick=()=>{data.care[i]=Math.min(100,data
 }
 }
 $('stable').onclick=()=>{preview=data.breed;barn()}
-function earn(){data.coins++;if(levelVersion===5)award('Första moroten');saveData();$('stable').textContent='Stall · 🥕 '+data.coins;soundFx(600,930,.17,.1)}
-function beginRide(){pathX=helmets=magTime=grace=0;rollingAt=77;nextGift=50+rand()*150;signTimer=0;lastD=jumped=0;ended=false;if(levelVersion===5)prepareQuest();season(0,true);notice(data.names[data.breed]+' · '+worldNames[zones.value])}
+function earn(){data.coins++;if(levelVersion===5)award('Första moroten');saveData();$('stable').textContent='Stall · 🥕 '+data.coins;melody('carrot')}
+function beginRide(){riverAt=103;riverIndex=0;pathX=helmets=magTime=grace=0;rollingAt=77;nextGift=50+rand()*150;signTimer=0;lastD=jumped=0;ended=false;if(levelVersion===5)prepareQuest();season(0,true);notice(data.names[data.breed]+' · '+worldNames[zones.value])}
 function finishRide(){if(ended)return;ended=true;if(levelVersion===5)completeQuest();saveData();stylePony()}
 function updatePlay(dt,run){if(levelVersion===5)weatherStep(dt,run)}
 
@@ -917,6 +923,228 @@ panel('Mål och prestationer','<p>Nivå '+(1+Math.floor(data.xp/150))+' · '+dat
 
 
 
+let arenaMode=false,riverAt=103,riverIndex=0,controlsTime=0
+function melody(id){
+const notes={carrot:[660,880],shoe:[784,988,1175],helm:[392,523,784],magnet:[494,740,988,1480],save:[740,392],perfect:[659,988,1318],finish:[523,659,784,1047]}
+notes[id].forEach((hz,i)=>soundFx(hz,hz*1.012,.23,.115,i*.065))
+}
+function hint(text){clearTimeout(messageTimer);$('toast').textContent=text;messageTimer=setTimeout(()=>$('toast').textContent='',1150)}
+function controls(dt){
+if(mode==='run')controlsTime+=dt
+document.querySelector('nav').classList.toggle('quiet',controlsTime>4)
+}
+const ripples=texture(256,(g,n)=>{
+g.fillStyle='#188f9a';g.fillRect(0,0,n,n)
+for(let i=0;i<460;i++){
+let x=rand()*n,y=rand()*n
+g.strokeStyle=i%4?'#b8eee253':'#07588477';g.lineWidth=.6+rand()*2
+g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+10,y-4,x+18+rand()*17,y);g.stroke()
+}})
+ripples.repeat.set(5,1)
+const streamMat=new T.MeshStandardMaterial({map:ripples,roughness:.31,emissive:0x03252e})
+function crossing(q,center){
+let span=[3.6,11,5,12][riverIndex++%4],wide=span>7
+let a=group(S,0,0,dist-q),bridges=wide?[center-5,center+5]:[center+(center>0?-7:7)]
+let o={a,type:10,x:0,span,bridges,parts:[],wide,at:q}
+items.push(o)
+function piece(c,x,y,z,w,b,d,geo=box){
+let p=shape(a,c,x,y,z,w,b,d,geo);o.parts.push([p,x,y,z]);return p
+}
+let n=Math.ceil(span/.48),len=span/n
+for(let j=0;j<n;j++){
+let z=-span*.5+len*(j+.5)
+let water=piece(0x207c92,0,.064,z,32,.161,len+.025);water.material=streamMat
+for(let x of bridges){
+let plank=piece(j%2?0xa76635:0xc38a53,x,.19,z,3.55,.15,len-.019)
+plank.rotation.y=(rand()-.5)*.021
+if(j%5===0||j===n-1)for(let k of [-1,1]){
+piece(0x603e21,x+k*1.8,.34,z,.15,.65,.16)
+piece(0xffdb8b,x+k*1.8,.68,z,.17,.1,.18)
+}
+}
+}
+for(let i of [-1,1])for(let x=-13;x<=13;x+=.82){
+if(bridges.some(b=>Math.abs(x-b)<2))continue
+piece(0xf1edba,x,.11,i*(span*.5-.09),.55,.061,.14,ball)
+if(rand()<.38)piece(0x697067,x,.09,i*span*.5,.31,.16,.22,rough)
+}
+}
+function moveRiver(o,z,step,oldX,oldH){
+let {span,bridges,parts,a,wide}=o
+for(let [p,x,y,u] of parts){
+p.position.set(x,y+rise(z+u)-a.position.y,u)
+p.rotation.x=Math.atan((rise(z+u-.3)-rise(z+u+.3))/.6)
+}
+if(z> -29&&!o.warned){o.warned=true;hint(wide?'Välj en bro':'Hoppa eller ta bron')}
+let edge=span/2-.08
+for(let f of [0,.5,1]){
+let dz=z-step*(1-f)
+if(Math.abs(dz)>edge||o.safe||mode!=='run')continue
+let x=oldX+(pony.position.x-oldX)*f-(bend(o.at)-bend(o.at+dz))
+if(bridges.some(b=>Math.abs(x-b)<=1.69)||oldH+(h-oldH)*f>.16)continue
+o.safe=true
+if(helmets||grace>0){if(!grace){helmets--;grace=.65;melody('save');hint('Hjälmen räddade dig')}}else crash()
+}
+if(z>span/2+6){S.remove(a);return false}
+return true
+}
+function crash(){
+record=Math.max(record,Math.floor(dist));try{localStorage.gallopBest=record}catch{}
+finishRide();state('end')
+}
+function batchScenery(parent){
+let batches=new Map()
+parent.updateMatrixWorld(true)
+parent.traverse(o=>{
+if(!o.isMesh||o.geometry===plane||o.material.map||o.geometry===box&&o.scale.z>120)return
+let key=o.material.uuid+o.geometry.uuid
+if(!batches.has(key))batches.set(key,[])
+batches.get(key).push(o)
+})
+for(let list of batches.values()){
+if(list.length<4)continue
+let first=list[0],mesh=new T.InstancedMesh(first.geometry,first.material,list.length)
+list.forEach((o,j)=>{mesh.setMatrixAt(j,o.matrixWorld);o.removeFromParent()})
+mesh.castShadow=first.castShadow;parent.add(mesh)
+}
+}
+const course=[[0,27],[-6,51],[3,76],[8,97],[-3,124],[-8,144],[1,168],[7,191],[-4,218],[0,239]]
+let stadium,ringRoot,barriers=[],dashes=[],race,gameClock=0
+function buildRing(){
+stadium=new T.Scene();stadium.background=new T.Color(0x9bd6ef);stadium.fog=new T.Fog(0xfff2d9,44,154)
+stadium.add(new T.HemisphereLight(0xfff9ef,0xe9dbbc,1.96))
+let lamp=add(stadium,new T.DirectionalLight(0xffefcd,2.1),18,25,9)
+lamp.target.position.set(0,0,-18);stadium.add(lamp.target);lamp.castShadow=true;lamp.shadow.mapSize.set(1024,1024)
+Object.assign(lamp.shadow.camera,{left:-24,right:24,top:25,bottom:-25,near:.1,far:90});lamp.shadow.camera.updateProjectionMatrix();lamp.shadow.normalBias=.03
+add(stadium,new T.Mesh(skyPanel.geometry,new T.MeshBasicMaterial({map:skies,fog:false,depthWrite:false})),0,60,-84).renderOrder=-10
+ringRoot=group(stadium)
+const fieldMap=meadowMap.clone();fieldMap.repeat.set(16,65)
+let turf=add(ringRoot,new T.Mesh(new T.PlaneGeometry(80,325),new T.MeshStandardMaterial({map:fieldMap,color:0xcfe8a9})),0,0,-130)
+turf.rotation.x=-pi/2;turf.receiveShadow=true
+function block(p,c,x,y,z,w,b,d,g=box){
+let o=shape(p,c,x,y,z,w,b,d,g);o.castShadow=true;return o
+}
+function sign(p,text,x,y,z,w,b){
+let map=texture(128,g=>{g.fillStyle='#fff9e9';g.fillRect(0,0,128,128);g.fillStyle='#143831';g.font='bold 86px Arial';g.textAlign='center';g.fillText(text,64,96)})
+return add(p,new T.Mesh(new T.PlaneGeometry(w,b),new T.MeshBasicMaterial({map})),x,y,z)
+}
+for(let side of [-1,1]){
+for(let y of [.53,1.12])block(ringRoot,0xfffaeb,side*14,y,-122,.14,.15,278)
+for(let n=0;n<65;n++){
+let z=6-n*4.2
+block(ringRoot,0xeee7d8,side*14,.66,z,.2,1.32,.2)
+if(n%2===0){let a=group(ringRoot,side*(22+rand()*8),0,z);tree(a,n%4)}
+if(n%4===0){
+block(ringRoot,0xede7d7,side*14,2.74,z,.09,5.5,.09)
+block(ringRoot,n%8?0x156794:0xf9bd29,side*14,4.87,z-.88,.07,1.18,1.82)
+}}
+for(let n=0;n<4;n++){
+let stand=group(ringRoot,side*19,0,-36-57*n)
+block(stand,0x254942,0,5,0,7,.28,32).rotation.z=side*.16
+for(let k of [-14,-5,5,14])block(stand,0xfff4dc,-side*2.7,2.4,k,.2,4.8,.2)
+for(let j=0;j<3;j++){
+block(stand,0xb37e49,side*(j-1)*1.6,.6+j*.4,0,1.66,1.2+j*.8,31)
+for(let k=-13;k<=13;k+=2){
+let x=side*(j-1)*1.6
+block(stand,[0x215267,0xb65233,0xf5ebd2,0x486454][Math.floor(rand()*4)],x,1.57+j*.8,k,.25,.44,.28,ball)
+block(stand,0xe4ad82,x,2.1+j*.8,k,.17,.2,.17,ball)
+}}
+}}
+batchScenery(ringRoot)
+for(let [i,[x,d]] of course.entries()){
+let g=group(ringRoot,x,0,-d),color=[0x16645b,0x993c46,0x195884,0x785688,0xcf8821][i%5]
+let rails=group(g)
+for(let s of [-1,1]){
+block(g,0xfffaf0,3.1*s,1.12,0,.21,2.24,.3)
+block(g,color,3.53*s,.83,0,.68,1.64,.24)
+block(g,s>0?0xcf2827:0xfffdf1,3.34*s,2.15,0,.57,.31,.06)
+block(g,0xfff8ec,3.56*s,.16,.35,1.18,.32,.54)
+for(let j=0;j<8;j++)block(g,j%2?0xffbe44:0xe37584,s*(3.09+rand()*.83),.39+rand()*.18,.36,.15,.16,.16,ball)
+}
+for(let y of [.56,1.13])for(let j=-4;j<=4;j++)block(rails,j%2?0xfffcef:color,j*.67,y,0,.67,.145,.145)
+sign(g,String(i+1),4.5,.55,.18,.94,.94)
+barriers.push({g,rails})
+}
+for(let j=0;j<32;j++){
+let m=add(stadium,new T.Mesh(box,new T.MeshBasicMaterial({color:0xffdd52})),0,.037,0)
+m.scale.set(.155,.018,.49);dashes.push(m)
+}
+}
+function clockText(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0').replace('.',',')}
+function resetRace(){
+if(!stadium)buildRing()
+race={idx:0,time:0,plus:0,modifier:1,left:0,perfect:0,knock:0,miss:0}
+barriers.forEach(b=>{b.rails.rotation.z=0;b.rails.position.y=0;b.g.visible=true})
+}
+function raceStep(dt,step,oldX,oldH){
+let r=race
+r.time+=dt;r.left=Math.max(0,r.left-dt);if(!r.left)r.modifier=1
+let [x,d]=course[r.idx]
+if(dist>=d){
+let f=Math.max(0,1-(dist-d)/step),y=oldH+(h-oldH)*f,dx=Math.abs(oldX+(pony.position.x-oldX)*f-x)
+r.left=0;r.modifier=1
+if(dx>2.95){r.plus+=5;r.miss++;hint('Missat hinder · +5 s');soundFx(155,80,.34,.2)}
+else if(y<1.09){r.knock++;r.modifier=.75;r.left=3;let b=barriers[r.idx];b.rails.position.y=-.49;b.rails.rotation.z=.115;hint('Rivning · −25 % fart');soundFx(183,54,.36,.31)}
+else if(y>=1.49){r.perfect++;r.modifier=1.1;r.left=2;hint('Perfekt hopp · +10 % fart');melody('perfect')}
+else{hint('Felfritt!');soundFx(510,760,.17,.14)}
+r.idx++
+if(r.idx===course.length){
+r.time-=dt*(1-f)
+let total=r.time+r.plus
+if(!data.raceBest||total<data.raceBest){data.raceBest=total;saveData()}
+melody('finish');state('end');return
+}}
+}
+function drawRing(){
+let r=race,idx=r.idx,x=pony.position.x
+ringRoot.position.z=dist
+barriers.forEach((b,j)=>b.g.visible=course[j][1]>=dist-.6)
+let gate=course[idx],remaining=gate?gate[1]-dist:0
+let eta=remaining/(13.5*r.modifier)
+let nowJump=eta>=.245&&eta<=.46&&Math.abs(gate[0]-x)<3.45&&!h
+for(let j=0;j<dashes.length;j++){
+let dot=dashes[j],z=2.2+j*.91
+dot.visible=z<remaining
+if(!dot.visible)continue
+dot.position.set(x+(gate[0]-x)*z/remaining,.032,-z)
+dot.rotation.y=-Math.atan2(gate[0]-x,remaining)
+dot.material.color.set(eta<.245?0xff8440:nowJump?0x59ff8a:0xffdb48)
+}
+$('meters').textContent='Hinder '+Math.min(idx+1,10)+'/10'
+$('count').textContent=clockText(r.time+r.plus)
+let arrow=gate&&Math.abs(gate[0]-x)>2.95?(gate[0]>x?' →':' ←'):''
+$('powers').textContent=(gate?Math.ceil(remaining)+' m'+arrow:'Mål')+(nowJump?' · Hoppa!':'')+(r.left?' · '+(r.modifier>1?'+10 %':'−25 %'):'')
+$('powers').hidden=mode!=='run'
+if(C.parent!==stadium)stadium.add(C);R.render(stadium,C)
+}
+function modeMenu(){
+$('choose').textContent=arenaMode?'Endless Ride':'Banhoppning'
+$('trails').hidden=arenaMode
+$('choose').hidden=mode==='pause'
+$('abandon').hidden=mode!=='pause'
+if(!arenaMode)return
+document.querySelector('main small').textContent='✦  BANHOPPNING  ✦'
+$('best').textContent=data.raceBest?'Bästa tid · '+clockText(data.raceBest):'10 hinder · kortast tid vinner'
+if(mode==='end'){
+$('info').textContent='Tid '+clockText(race.time+race.plus)+' · '+race.perfect+' perfekta · '+race.knock+' rivningar · '+race.miss+' missade (+'+race.plus+' s)'
+$('go').textContent='Rid igen'
+}else if(mode==='pause')$('info').textContent='Paus · '+clockText(race.time+race.plus)
+else if(mode==='home'){
+$('go').textContent='Starta tävling'
+$('info').textContent='Följ den gula linjen och hoppa när den blir grön. Perfekt hopp ger +10 % fart i 2 s. Rivning ger −25 % i 3 s. Missat hinder ger +5 s.'
+}
+}
+const intro=$('info').textContent
+function home(ring){
+arenaMode=ring;S.add(C);dist=phase=h=v=vx=landing=pony.position.x=0;signTimer=0;helmets=magTime=0
+for(let o of items)S.remove(o.a);items=[]
+if(ring)resetRace()
+$('go').textContent='Rid iväg';$('info').textContent=intro;clearTimeout(messageTimer);$('toast').textContent=''
+terrain();season(0,true);state('home')
+}
+$('choose').onclick=()=>home(!arenaMode)
+$('abandon').onclick=()=>home(arenaMode)
+
 function action(k,id=k){
 
 if(mode!=='run'){if(k==='Space'||k==='Enter'||(mode==='pause'&&k==='KeyP'))start();return}
@@ -939,12 +1167,12 @@ applySettings();terrain();state('home')
 let last=performance.now()
 function frame(now){
 let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t+=dt
-let run=mode==='run',speed=Math.min(21,13.5+dist*.012),step=run?dt*speed:0
+controls(dt);let run=mode==='run',speed=arenaMode?13.5*race.modifier:Math.min(21,13.5+dist*.012),step=run?dt*speed:0
 ambience(run,speed);if(run){
 let oldCut=Math.min(0,.24+3.83*Math.sin(grade));let oldX=pony.position.x,oldH=h;dist+=step;phase+=step*1.32
 let dir=Math.sign([...held.values()].reduce((a,b)=>a+b,0))
 vx+=(dir*11-vx)*(1-Math.exp(-dt*(dir?15:24)))
-let drift=bend(dist)-bend(dist-step)
+let drift=arenaMode?0:bend(dist)-bend(dist-step)
 let target=oldX+vx*dt-drift
 pony.position.x=Math.max(-12.5,Math.min(12.5,target))
 if(target!==pony.position.x)vx=0
@@ -956,11 +1184,13 @@ if(buffer>0&&!h){v=8.89;buffer=landing=0}
 buffer-=dt
 h=Math.max(0,h+v*dt-12.345*dt*dt);v=h?v-24.69*dt:0
 if(oldH&&!h){landing=.21;hoof()}
+if(arenaMode){grade=0;raceStep(dt,step,oldX,oldH)}else{
 while(next<dist+110)next+=row(next);magTime=Math.max(0,magTime-dt);grace=Math.max(0,grace-dt)
 meadow.position.z=dist%100-87
 for(let a of forest)if((a.position.z+=step)>17)a.position.z-=140
 terrain();let cut=Math.min(0,.24+3.83*Math.sin(grade));items=items.filter(item=>{let {a,type,x}=item
 let z=a.position.z+=step;a.position.x=x+curve(z);a.position.y=rise(z)
+if(type===10)return moveRiver(item,z,step,oldX,oldH)
 let shift=0
 if(type===9){
 let speedX=item.dir*.4
@@ -985,16 +1215,16 @@ if(type===7||type===8){
 a.visible=false
 if(type===7){helmets++;notice('Ridhjälm · en extra träff')}
 else{magTime+=15;notice('Magnet +15 s')}
-soundFx(460,1050,.28,.14)
-}else if(type===6){data.shoes++;saveData();notice("Gyllene hästsko +1");a.visible=false}else if(!type){score++;earn();a.visible=false}
-else if(grace>0){a.visible=false}else if(helmets){notice('Hjälmen tog träffen');helmets--;grace=.65;a.visible=false}else{
-record=Math.max(record,Math.floor(dist));try{localStorage.gallopBest=record}catch{}finishRide();state('end')
+melody(type===7?'helm':'magnet')
+}else if(type===6){data.shoes++;melody("shoe");saveData();notice("Gyllene hästsko +1");a.visible=false}else if(!type){score++;earn();a.visible=false}
+else if(grace>0){a.visible=false}else if(helmets){melody('save');notice('Hjälmen tog träffen');helmets--;grace=.65;a.visible=false}else{
+crash()
 }}
 if(type===3&&a.visible)a.visible=z<1||Math.abs(a.position.x-pony.position.x)>3.4; if(z>9)S.remove(a);return z<=9})
-$('meters').textContent=Math.floor(dist)+' m';$('count').textContent='🥕 '+score
+$('meters').textContent=Math.floor(dist)+' m';$('count').textContent='🥕 '+score}
 }
 let dip=.12*Math.sin(Math.PI*landing/.21),x=pony.position.x
-powerText();animateMount(dip);updatePlay(dt,run);let first=true;let fov=(C.aspect<.8?87:79)+Math.min(6,dist*.01)
+powerText();animateMount(dip);if(!arenaMode)updatePlay(dt,run);else{grade=0;$('region').style.opacity=0}let first=true;let fov=(C.aspect<.8?87:79)+Math.min(6,dist*.01)
 if(C.fov!==fov){C.fov=fov;C.updateProjectionMatrix()}
 if(first){
 C.position.set(x,3.83+h*(.2+.67*data.bob)-dip*data.bob,.24+3.83*Math.sin(grade))
@@ -1003,7 +1233,7 @@ C.rotation.set(-.115+grade*(.46+.5*data.bob),0,0)
 let narrow=C.aspect<1
 C.position.set(narrow?6:5,2.5,narrow?-4:-3.2);C.lookAt(0,narrow?2.75:1.42,narrow?0:2.1)
 }else{C.position.set(x,4.85-5*grade,6.25);C.lookAt(x,1.3+5*grade,-6.8)}
-skyPanel.position.x=x;world();R.render(S,C);requestAnimationFrame(frame)}
+if(arenaMode)drawRing();else{ripples.offset.x=t*.24;skyPanel.position.x=x;world();R.render(S,C)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></body></html>
 
