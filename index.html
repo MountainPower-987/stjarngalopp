@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.8</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.8.1</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -1147,15 +1147,17 @@ let free=false,field,ride,markers=[],guide=[],sphereSky
 const routeGates=[[-12,8,0],[-12,-11,0],[2,-22,1],[18,-9,2],[18,11,2],[5,23,3],[0,6,0],[0,-9,0],[-15,-23,3],[-24,6,2]]
 const mapCanvas=$('radar'),pen=mapCanvas.getContext('2d')
 const levels=[
- {name:'Ängsritten',limit:26,gates:[[-12,8,0],[-12,-13,0],[4,-23,1],[19,-7,2],[19,15,2]]},
- {name:'Björkslingan',limit:27,gates:[[-12,8,0],[-19,-13,0],[-2,-24,1],[19,-17,1],[22,4,2],[5,18,3]]},
- {name:'Sjösvängen',limit:30,gates:[[-12,8,0],[-3,-7,0],[13,-20,1],[24,-3,2],[16,18,2],[-1,24,3],[-21,18,3],[-25,-5,0]]},
- {name:'Ekhagens cup',limit:28,gates:[[-12,8,0],[-18,-9,0],[-5,-20,1],[15,-14,1],[22,4,2],[9,17,3],[-6,21,3],[-1,2,0],[14,-3,1]]},
- {name:'Stjärnfinalen',limit:27,gates:routeGates}
+ {name:'Ängsritten',limit:20,gates:[[-12,8,0],[-12,-13,0],[4,-23,1],[19,-7,2],[19,15,2]]},
+ {name:'Björkslingan',limit:20,gates:[[-12,8,0],[-19,-13,0],[-2,-24,1],[19,-17,1],[22,4,2],[5,18,3]]},
+ {name:'Sjösvängen',limit:22,gates:[[-12,8,0],[-3,-7,0],[13,-20,1],[24,-3,2],[16,18,2],[-1,24,3],[-21,18,3],[-25,-5,0]]},
+ {name:'Ekhagens cup',limit:21,gates:[[-12,8,0],[-18,-9,0],[-5,-20,1],[15,-14,1],[22,4,2],[9,17,3],[-6,21,3],[-1,2,0],[14,-3,1]]},
+ {name:'Stjärnfinalen',limit:24,gates:routeGates}
 ]
 let pool,level=0
 data.courseTimes??=[]
-function unlocked(n){return n===0||data.courseTimes[n-1]>0&&data.courseTimes[n-1]<levels[n-1].limit}
+// Preserve courses earned under the original time limits.
+data.legacyCourses??=[26,27,30,28].map((limit,i)=>data.courseTimes[i]>0&&data.courseTimes[i]<limit)
+function unlocked(n){return n===0||data.legacyCourses[n-1]||data.courseTimes[n-1]>0&&data.courseTimes[n-1]<levels[n-1].limit}
 if(levels[data.lastLevel]&&unlocked(data.lastLevel))level=data.lastLevel
 function selectCourse(n){
 if(!levels[n]||!unlocked(n))return
