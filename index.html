@@ -1,4 +1,4 @@
-<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.4</title>
+<!doctype html><html lang=sv><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Stjärngalopp 1.9.5</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#bceaff;font: bold 18px "Trebuchet MS",sans-serif;color:#183b33;overflow:hidden}canvas,#veil{position:absolute;inset:0}#veil{background:linear-gradient(90deg,#fff7dde0, #faf4d9b8 30%,transparent 59%);pointer-events:none}
 main{position:absolute;top:50%;left:6%;transform:translateY(-50%);width:45%}h1{font:bold italic clamp(38px,6.6vw,120px)/1 Georgia;color:#154936;margin:2vh 0;text-shadow:0 4px white;letter-spacing:-.065em}small{letter-spacing:.18em;color:#855526;font-size:13px}p{line-height:1.55;max-width:380px;font-size:clamp(15px,1.5vw,23px)}
@@ -20,8 +20,12 @@ nav button:active span{background:#fffae5;color:#164638}
 nav button span{transition:opacity .55s}nav.quiet span{opacity:0}#choose,#abandon{margin-left:7px;background:#fff9e8;font-size:16px}
 #toast{top:23%;font-size:clamp(15px,2vw,22px)}
 @media(max-width:520px){header b,header button{padding:9px 10px;font-size:13px}#choose,#abandon{padding:12px;margin:0 0 8px}#go{font-size:17px;padding:13px 18px;margin-right:6px}#powers{font-size:12px!important}#region{max-width:48%}}
+#radar{position:absolute;inset:auto auto 4% 3%;width:clamp(80px,15vh,124px);height:auto;pointer-events:none;background:#102f28ba;border-radius:12px}
+#trial{background:#fff8e5;margin:6px;padding:12px 18px;font-size:16px}
+#radar.training{bottom:23%}
+@media(max-height:500px){#radar.training{bottom:24%}}
 </style>
-<body><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><button id="choose">Banhoppning</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
+<body><canvas hidden id="radar" width="180" height="180"></canvas><div id=veil></div><main><small>✦ &nbsp; STJÄRNDALEN &nbsp; ✦</small><h1>Stjärngalopp</h1><p id=info>Hoppa över stockar och staket. Plocka hjälmar för extra skydd och magneter för att dra till dig morötter.</p><button id=go>Rid iväg &nbsp; ›</button><button id="choose">Banhoppning</button><button id="trial">Tidstävling</button><button id="abandon" hidden>Avsluta ritt</button><p id="touchHelp">Håll på vänster eller höger sida för att styra. Tryck mitt på hästen för att hoppa.</p><footer>← → &nbsp; Håll för att styra &nbsp; · &nbsp; Mellanslag &nbsp; Hoppa &nbsp; · &nbsp; P &nbsp; Paus</footer><p id=best></p><div id="links"><button id="prefs">Inställningar</button><button id="stable">Stall</button><button id="trails">Världar</button><button id="goals">Mål</button></div></main><dialog id="panel"></dialog><b hidden id="powers" style="position:absolute;right:3%;top:calc(4% + 52px);font-size:14px;padding:7px 12px;color:#fffbdb;background:#113631df"> </b><div id="region" role="status"></div><div id="toast"></div>
 <header hidden><b id=meters></b><b id=count></b><button id=view>Ljud på</button><button id=pause>Ⅱ</button></header><nav hidden aria-label="Ridkontroller"><button id=left aria-label="Styr vänster"><span>‹</span></button><button id=jump><span>↑ Hoppa</span></button><button id=right aria-label="Styr höger"><span>›</span></button></nav>
 <script src="three.min.js"></script><script>
 const T=THREE,S=new T.Scene,C=new T.PerspectiveCamera(61,1,.05,240),R=new T.WebGLRenderer({antialias:true}),$=id=>document.getElementById(id)
@@ -931,7 +935,7 @@ notes[id].forEach((hz,i)=>soundFx(hz,hz*1.012,.23,.115,i*.065))
 function hint(text){clearTimeout(messageTimer);$('toast').textContent=text;messageTimer=setTimeout(()=>$('toast').textContent='',1150)}
 function controls(dt){
 if(mode==='run')controlsTime+=dt
-document.querySelector('nav').classList.toggle('quiet',controlsTime>4)
+$('radar').classList.toggle('training',controlsTime<4.4);document.querySelector('nav').classList.toggle('quiet',controlsTime>4)
 }
 const ripples=texture(256,(g,n)=>{
 g.fillStyle='#188f9a';g.fillRect(0,0,n,n)
@@ -1072,7 +1076,7 @@ m.scale.set(.155,.018,.49);dashes.push(m)
 }
 function clockText(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0').replace('.',',')}
 function resetRace(){
-if(!stadium)buildRing()
+if(!stadium)buildRing();if(free)resetField()
 race={idx:0,time:0,plus:0,modifier:1,left:0,perfect:0,knock:0,miss:0}
 barriers.forEach(b=>{b.rails.rotation.z=0;b.rails.position.y=0;b.g.visible=true})
 }
@@ -1117,13 +1121,137 @@ $('powers').textContent=(gate?Math.ceil(remaining)+' m'+arrow:'Mål')+(nowJump?'
 $('powers').hidden=mode!=='run'
 if(C.parent!==stadium)stadium.add(C);R.render(stadium,C)
 }
+let free=false,field,ride,markers=[],guide=[],sphereSky
+const routeGates=[[-12,8,0],[-12,-11,0],[2,-22,1],[18,-9,2],[18,11,2],[5,23,3],[0,6,0],[0,-9,0],[-15,-23,3],[-24,6,2]]
+const mapCanvas=$('radar'),pen=mapCanvas.getContext('2d')
+function buildField(){
+field=new T.Scene();field.background=new T.Color(0x9bd6ef);field.fog=new T.Fog(0xf5ebd6,60,132)
+field.add(new T.HemisphereLight(0xfff9f1,0xe6d6ad,2))
+let light=add(field,new T.DirectionalLight(0xffe6bb,2.1),29,46,22)
+light.castShadow=true;light.shadow.mapSize.set(1024,1024);Object.assign(light.shadow.camera,{left:-52,right:52,bottom:-52,top:52,near:.1,far:130});light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.035
+let root=group(field),map=meadowMap.clone();map.repeat.set(28,28)
+let ground=add(root,new T.Mesh(new T.PlaneGeometry(150,150),new T.MeshStandardMaterial({map,color:0xd9e8af})),0,0,0)
+ground.rotation.x=-pi/2;ground.receiveShadow=true
+sphereSky=add(field,new T.Mesh(skyPanel.geometry,new T.MeshBasicMaterial({map:skies,fog:false,depthWrite:false})),0,60,-84);sphereSky.renderOrder=-10
+for(let n=0;n<4;n++){
+let side=group(root);side.rotation.y=n*pi/2
+for(let j=-9;j<=9;j++){
+let x=j*4
+shape(side,0xfff8ec,x,.78,-36,.21,1.56,.21,box)
+if(j%2===0){let a=group(side,x*1.35,0,-45-rand()*6);tree(a,Math.abs(n+j)%4)}
+if(j%3===0){shape(side,white,x,2.7,-36,.08,5.4,.08,box);shape(side,j%2?0x186c98:gold,x+.71,4.91,-36,1.42,.9,.09,box)}
+}
+for(let y of [.5,1.21])shape(side,white,0,y,-36,72,.14,.12,box)
+if(n%2){
+shape(side,0x195143,0,5,-41,42,.35,7,box).rotation.x=.12
+for(let x=-20;x<=20;x+=8)shape(side,white,x,2.4,-38,.17,4.8,.17,box)
+for(let j=0;j<3;j++){
+shape(side,0x995931,0,.52+.27*j,-39-j*1.5,41,1.03+.54*j,1.5,box)
+for(let k=-19;k<=19;k+=1.35){
+shape(side,[0xad4139,0x16645b,0x183a62,white][Math.floor(rand()*4)],k,1.47+j*.54,-39-j*1.5,.27,.46,.24)
+shape(side,0xe3aa78,k,2+j*.54,-39-j*1.5,.19,.2,.19)
+}}}}
+batchScenery(root)
+for(let [i,[x,z,q]] of routeGates.entries()){
+let g=barriers[i].g.clone();field.add(g);g.visible=true;g.position.set(x,0,z);g.rotation.y=-q*pi/2
+let bars=g.children[0];bars.position.y=bars.rotation.z=0
+let halo=group(g)
+for(let s of [-1,1])shape(halo,0xffda41,s*3.1,2.75,0,.18,.32,.18,gem)
+markers.push({g,bars,halo,x,z,dx:Math.round(sin(q*pi/2)),dz:-Math.round(cos(q*pi/2))})
+}
+for(let j=0;j<58;j++){let dot=dashes[0].clone();dot.material=dot.material.clone();field.add(dot);guide.push(dot)}
+}
+function resetField(){
+if(!field)buildField()
+ride={x:-12,z:26,yaw:0,turn:0,idx:0,time:0,left:0,modifier:1,perfect:0,knock:0,miss:0,plus:0,warning:0}
+for(let m of markers){m.bars.rotation.z=m.bars.position.y=0;m.g.visible=true;m.passed=false}
+}
+function fieldStep(dt,step,dir,oldH){
+let r=ride;r.time+=dt;r.left=Math.max(0,r.left-dt);if(!r.left)r.modifier=1
+r.turn+=(dir-r.turn)*(1-Math.exp(-dt*13))
+r.yaw+=r.turn*1.68*dt
+let x0=r.x,z0=r.z
+r.x=T.MathUtils.clamp(x0+sin(r.yaw)*step,-34.9,34.9)
+r.z=T.MathUtils.clamp(z0-cos(r.yaw)*step,-34.9,34.9)
+r.warning=Math.max(0,r.warning-dt)
+if(Math.max(Math.abs(r.x),Math.abs(r.z))>=34.89&&r.warning===0){hint('Vid staketet · sväng tillbaka');r.warning=2}
+for(let [i,m] of markers.entries()){
+let a=(x0-m.x)*m.dx+(z0-m.z)*m.dz,b=(r.x-m.x)*m.dx+(r.z-m.z)*m.dz
+if(!((a<0&&b>=0)||(a>0&&b<=0)))continue
+let f=a/(a-b),off=Math.abs((x0+(r.x-x0)*f-m.x)*m.dz-(z0+(r.z-z0)*f-m.z)*m.dx)
+if(off>3.1)continue
+let height=oldH+(h-oldH)*f
+if(i!==r.idx||b<a){
+if(!r.warning){hint(i===r.idx?'Fel håll · vänd tillbaka':'Sikta på hinder '+(r.idx+1));r.warning=1.3}
+if(height<1.09&&!m.passed){r.modifier=.75;r.left=3}
+continue}
+m.passed=true;r.idx++
+r.modifier=1;r.left=0
+if(height<1.09){r.knock++;m.bars.position.y=-.49;m.bars.rotation.z=.115;r.modifier=.75;r.left=3;hint('Rivning · −25 % fart');soundFx(183,54,.36,.31)}
+else if(height>=1.49){r.perfect++;r.modifier=1.1;r.left=2;hint('Perfekt hopp · +10 % fart');melody('perfect')}
+else{hint('Felfritt!');soundFx(510,760,.17,.14)}
+if(r.idx===markers.length){
+r.time-=dt*(1-f)
+if(!data.fieldBest||r.time<data.fieldBest){data.fieldBest=r.time;saveData()}
+melody('finish');state('end');return
+}
+}}
+function drawField(){
+let r=ride,m=markers[r.idx],x=r.x,z=r.z,u=sin(r.yaw),v=-cos(r.yaw)
+C.position.x=x;C.position.z=z
+C.rotation.set(C.rotation.x,-r.yaw,0,'YXZ')
+sphereSky.position.set(x+84*u,60,z+84*v);sphereSky.rotation.y=-r.yaw
+if(C.parent!==field)field.add(C)
+for(let a of markers){a.halo.visible=a===m;a.halo.position.y=.12*sin(t*4)}
+$('meters').textContent='Hinder '+Math.min(r.idx+1,10)+'/10'
+$('count').textContent=clockText(r.time)
+$('powers').hidden=mode!=='run'
+for(let dot of guide)dot.visible=false
+if(m){
+let dx=m.x-x,dz=m.z-z,forward=dx*m.dx+dz*m.dz,side=Math.abs(dx*m.dz-dz*m.dx)
+let align=Math.max(.001,u*m.dx+v*m.dz)
+let eta=forward/(8*r.modifier*align)
+let ready=eta>.24&&eta<.465&&align>.4&&side<3.25
+let aim=forward<0||side>3&&forward<5?7:Math.max(0,Math.min(7,forward-2))
+let ax=dx-aim*m.dx,az=dz-aim*m.dz
+let length=Math.hypot(ax,az),angle=Math.atan2(ax*(-v)+az*u,ax*u+az*v)
+let arrow=Math.abs(angle)<.16?'↑':Math.abs(angle)>2.6?'↶':angle>0?'→':'←'
+$('powers').textContent=(ready?'Hoppa!':arrow+' '+Math.ceil(Math.hypot(dx,dz))+' m')+(r.left?' · '+(r.modifier>1?'+10 %':'−25 %'):'')
+for(let j=0;j<guide.length;j++){
+let dot=guide[j],d=1.2+j*.83
+if(d>length+aim)break
+let leg=Math.min(1,d/Math.max(.001,length)),after=Math.max(0,d-length)
+dot.position.set(x+leg*ax+after*m.dx,.04,z+leg*az+after*m.dz)
+dot.rotation.y=-Math.atan2(after?m.dx:ax,after?-m.dz:-az)
+dot.material.color.set(ready?0x59ff8a:0xffdd42);dot.visible=true
+}}
+pen.clearRect(0,0,180,180);pen.save();pen.translate(90,90);pen.scale(2.32,2.32)
+pen.strokeStyle='#fff9';pen.lineWidth=.55;pen.strokeRect(-36,-36,72,72)
+for(let g of markers){
+pen.strokeStyle=g===m?'#ffe046':g.passed?'#88dabe':'#fff9';pen.lineWidth=g===m?2:1
+pen.beginPath();pen.moveTo(g.x+g.dz*3,g.z-g.dx*3);pen.lineTo(g.x-g.dz*3,g.z+g.dx*3);pen.stroke()
+if(g===m){pen.beginPath();pen.moveTo(x,z);pen.lineTo(g.x-g.dx*6,g.z-g.dz*6);pen.lineTo(g.x,g.z);pen.lineWidth=.55;pen.stroke()}
+}
+pen.translate(x,z);pen.rotate(r.yaw);pen.fillStyle='#fff';pen.beginPath();pen.moveTo(0,-3.3);pen.lineTo(2.3,2.6);pen.lineTo(0,1.4);pen.lineTo(-2.3,2.6);pen.fill();pen.restore()
+R.render(field,C)
+}
+
 function modeMenu(){
+$('radar').hidden=!free||mode!=='run'
+$('trial').hidden=mode==='pause'
+$('trial').textContent=free?'Tidstävling':arenaMode?'Banhoppning':'Tidstävling'
 $('choose').textContent=arenaMode?'Endless Ride':'Banhoppning'
 $('trails').hidden=arenaMode
 $('choose').hidden=mode==='pause'
 $('abandon').hidden=mode!=='pause'
 if(!arenaMode)return
+if(free){
 document.querySelector('main small').textContent='✦  BANHOPPNING  ✦'
+$('best').textContent=data.fieldBest?'Bästa tid · '+clockText(data.fieldBest):'10 hinder · fri styrning'
+$('go').textContent=mode==='pause'?'Fortsätt':mode==='end'?'Rid igen':'Starta tävling'
+$('info').textContent=mode==='end'?'Tid '+clockText(ride.time)+' · '+ride.perfect+' perfekta · '+ride.knock+' rivningar':mode==='pause'?'Paus · '+clockText(ride.time):'Håll vänster eller höger för att svänga. Följ den gula linjen och hoppa på grönt. Rid med röd flagga till höger. Missat ett hinder? Vänd och försök igen.'
+return}
+document.querySelector('main small').textContent='✦  TIDSTÄVLING  ✦'
 $('best').textContent=data.raceBest?'Bästa tid · '+clockText(data.raceBest):'10 hinder · kortast tid vinner'
 if(mode==='end'){
 $('info').textContent='Tid '+clockText(race.time+race.plus)+' · '+race.perfect+' perfekta · '+race.knock+' rivningar · '+race.miss+' missade (+'+race.plus+' s)'
@@ -1135,15 +1263,16 @@ $('info').textContent='Följ den gula linjen och hoppa när den blir grön. Perf
 }
 }
 const intro=$('info').textContent
-function home(ring){
+function home(ring,isFree=false){free=isFree;C.rotation.order='XYZ';
 arenaMode=ring;S.add(C);dist=phase=h=v=vx=landing=pony.position.x=0;signTimer=0;helmets=magTime=0
 for(let o of items)S.remove(o.a);items=[]
 if(ring)resetRace()
 $('go').textContent='Rid iväg';$('info').textContent=intro;clearTimeout(messageTimer);$('toast').textContent=''
 terrain();season(0,true);state('home')
 }
-$('choose').onclick=()=>home(!arenaMode)
-$('abandon').onclick=()=>home(arenaMode)
+$('choose').onclick=()=>home(!arenaMode,!arenaMode)
+$('trial').onclick=()=>home(true,arenaMode&&!free)
+$('abandon').onclick=()=>home(arenaMode,free)
 
 function action(k,id=k){
 
@@ -1167,7 +1296,7 @@ applySettings();terrain();state('home')
 let last=performance.now()
 function frame(now){
 let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t+=dt
-controls(dt);let run=mode==='run',speed=arenaMode?13.5*race.modifier:Math.min(21,13.5+dist*.012),step=run?dt*speed:0
+controls(dt);let run=mode==='run',speed=free?8*ride.modifier:arenaMode?13.5*race.modifier:Math.min(21,13.5+dist*.012),step=run?dt*speed:0
 ambience(run,speed);if(run){
 let oldCut=Math.min(0,.24+3.83*Math.sin(grade));let oldX=pony.position.x,oldH=h;dist+=step;phase+=step*1.32
 let dir=Math.sign([...held.values()].reduce((a,b)=>a+b,0))
@@ -1184,7 +1313,7 @@ if(buffer>0&&!h){v=8.89;buffer=landing=0}
 buffer-=dt
 h=Math.max(0,h+v*dt-12.345*dt*dt);v=h?v-24.69*dt:0
 if(oldH&&!h){landing=.21;hoof()}
-if(arenaMode){grade=0;raceStep(dt,step,oldX,oldH)}else{
+if(arenaMode){grade=0;if(free)fieldStep(dt,step,dir,oldH);else raceStep(dt,step,oldX,oldH)}else{
 while(next<dist+110)next+=row(next);magTime=Math.max(0,magTime-dt);grace=Math.max(0,grace-dt)
 meadow.position.z=dist%100-87
 for(let a of forest)if((a.position.z+=step)>17)a.position.z-=140
@@ -1233,7 +1362,7 @@ C.rotation.set(-.115+grade*(.46+.5*data.bob),0,0)
 let narrow=C.aspect<1
 C.position.set(narrow?6:5,2.5,narrow?-4:-3.2);C.lookAt(0,narrow?2.75:1.42,narrow?0:2.1)
 }else{C.position.set(x,4.85-5*grade,6.25);C.lookAt(x,1.3+5*grade,-6.8)}
-if(arenaMode)drawRing();else{ripples.offset.x=t*.24;skyPanel.position.x=x;world();R.render(S,C)}requestAnimationFrame(frame)}
+if(free)drawField();else if(arenaMode)drawRing();else{ripples.offset.x=t*.24;skyPanel.position.x=x;world();R.render(S,C)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></body></html>
 
